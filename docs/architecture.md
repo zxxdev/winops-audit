@@ -27,8 +27,8 @@ flowchart LR
   `WinOpsAudit.Inventory`...), never formatted text: the caller decides whether it becomes a
   table, a CSV or input for another script.
 - **Read-only.** No cmdlet changes anything ([ADR 0001](adr/0001-read-only-module.md)).
-- **Default views.** `WinOpsAudit.Format.ps1xml` says which columns the software, update and
-  certificate objects show in a table. It changes how they look, not what they hold.
+- **Default views.** `WinOpsAudit.Format.ps1xml` says which columns the software, update,
+  certificate and folder permission objects show in a table. It changes how they look, not what they hold.
 
 ## The inventory
 
@@ -81,6 +81,31 @@ flowchart LR
   ([ADR 0003](adr/0003-chain-judged-by-what-the-server-sends.md)): the chain this computer would
   build is compared with the certificates the server sent, and every intermediate that came from
   this computer is reported as missing.
+
+## The folder permissions
+
+```mermaid
+flowchart LR
+    acl[Get-WinOpsAuditFolderPermission] -->|walk, depth first| sub[Get-SubFolder<br/>the only folder listing]
+    acl --> sec[Get-FolderSecurity<br/>the only permission read]
+    sec --> plain[(plain data:<br/>SIDs as text, rights as numbers)]
+    plain --> rules[Get-FolderPermissionFinding<br/>ACL-001, ACL-002, ACL-003]
+    rules --> who[Resolve-AccountSid<br/>LookupAccountSid, once per SID]
+    rules --> rights[Expand-GenericRight,<br/>Format-FileSystemRight, Format-AppliesTo]
+```
+
+- **Read, then judge.** `Get-FolderSecurity` asks Windows for the access list of one folder (not
+  the owner, not the audit list) and turns it into plain data. `Get-FolderPermissionFinding` judges
+  that data and reads nothing itself, so every rule is tested on Linux with prepared folders
+  ([ADR 0004](adr/0004-folder-permissions-judged-by-sid.md)).
+- **SIDs, not names.** The exceptions are well-known SIDs, the same on a Windows in any language.
+  Whether a SID is a user or a group is asked to Windows one SID at a time, and the cmdlet keeps the
+  answers for the rest of the run.
+- **The walk.** A stack of folders still to visit, depth first and in name order; findings go down
+  the pipeline as they are found. Junctions and symbolic links are skipped. A folder that cannot be
+  read or listed writes an error, and the walk goes on.
+- **Long paths.** The reader uses the extended form of the path (`\?\C:\...`), so a folder more
+  than 260 characters deep is read like any other. The Windows CI checks it on a real tree.
 
 ## The build
 

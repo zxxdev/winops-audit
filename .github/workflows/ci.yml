@@ -66,3 +66,18 @@ jobs:
             Get-WinOpsAuditTlsCertificate -ErrorAction Continue |
             Format-Table ComputerName, DaysLeft, Status, SentCount, ChainStatus, MissingCertificate, Findings -AutoSize |
             Out-String -Width 200 | Write-Output
+
+      # The folder permission audit of a small tree with known problems, made with real
+      # permissions by the same helper as the tests (tests/TestFolderTree.ps1), then deleted.
+      - name: Show the folder permission audit of a test tree
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        run: |
+          Import-Module ./src/WinOpsAudit/WinOpsAudit.psd1
+          . ./tests/TestFolderTree.ps1
+          $tree = New-TestFolderTree -Path (Join-Path $env:RUNNER_TEMP 'example')
+          $output = Get-WinOpsAuditFolderPermission -Path $tree.Root -ErrorAction Continue 2>&1
+          $output | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] } |
+            Format-Table Rule, Identity, Rights, AppliesTo, Path -AutoSize | Out-String -Width 400 | Write-Output
+          $output | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] } |
+            ForEach-Object { "Error: $($_.Exception.Message)" }
+          Remove-TestFolderTree -Tree $tree

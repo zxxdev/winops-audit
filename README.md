@@ -18,8 +18,8 @@ flowchart LR
 [![CI](https://github.com/zxxdev/winops-audit/actions/workflows/ci.yml/badge.svg)](https://github.com/zxxdev/winops-audit/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-> **Status: early.** The first two areas, the inventory and the certificates, work; the other
-> audits come one area at a time (see the [roadmap](#limitations-and-roadmap)).
+> **Status: early.** Three areas work: the inventory, the certificates and the folder permissions.
+> Active Directory comes next (see the [roadmap](#limitations-and-roadmap)).
 
 ## Contents
 
@@ -45,8 +45,8 @@ with read-only accounts.
 
 ## What it does
 
-Today: the inventory of the computer it runs on, its certificates and those of TLS servers, and
-the catalog of audit rules.
+Today: the inventory of the computer it runs on, its certificates and those of TLS servers, the
+permissions of a folder tree, and the catalog of audit rules.
 
 | Cmdlet | Returns |
 | --- | --- |
@@ -55,6 +55,7 @@ the catalog of audit rules.
 | `Get-WinOpsAuditSoftware` | One object per installed program, read from the registry (never from `Win32_Product`) |
 | `Get-WinOpsAuditCertificate` | One object per certificate in the local stores: days left, algorithm, key and the rules it breaks |
 | `Get-WinOpsAuditTlsCertificate` | One object per TLS server: the certificate it presents, and whether it sends the intermediates it should |
+| `Get-WinOpsAuditFolderPermission` | One object per permission problem in a folder tree: broken inheritance, users instead of groups, unneeded full control |
 | `Get-WinOpsAuditRule` | The audit rules, available and planned |
 
 This is real output, from the Windows Server 2025 runner of this repository's
@@ -183,6 +184,7 @@ Get-WinOpsAuditRule
 Get-WinOpsAuditTlsCertificate -ComputerName github.com   # any system
 Get-WinOpsAuditInventory                                 # Windows only: reads CIM and the registry
 Get-WinOpsAuditCertificate -ExpiringInDays 30            # Windows only: reads the certificate stores
+Get-WinOpsAuditFolderPermission -Path D:\Shares          # Windows only: reads NTFS permissions
 ```
 
 The module is not on the PowerShell Gallery yet: that is the 1.0 release.
@@ -200,8 +202,9 @@ flowchart LR
 
 A standard script module: the manifest says what it exports and what it needs, the cmdlets live
 one per file in `Public/`, and helpers that may change freely live in `Private/`. Each outside
-source has one private helper and only one: CIM, the registry, the certificate stores, and the TLS
-connection, so the tests can replace them or, for TLS, point them at a test server. The help is
+source has one private helper and only one: CIM, the registry, the certificate stores, the TLS
+connection, folder listings, folder permissions and account lookups, so the tests can replace them
+or, for TLS, point them at a test server. The help is
 written in Markdown and built into the file `Get-Help` reads, and a format file gives the objects
 their default tables. More in [docs/architecture.md](docs/architecture.md).
 
@@ -212,6 +215,7 @@ their default tables. More in [docs/architecture.md](docs/architecture.md).
 | [Read-only](docs/adr/0001-read-only-module.md) | Can run with read-only accounts, with no change window; a person decides what to fix. |
 | [Installed software from the registry](docs/adr/0002-software-from-the-registry.md) | `Win32_Product` is slow and makes Windows check, and sometimes repair, every MSI installation. |
 | [Certificate chain judged by what the server sends](docs/adr/0003-chain-judged-by-what-the-server-sends.md) | A computer that already has the intermediate connects anyway; asking it whether the chain is valid would hide the problem. |
+| [Folder permissions judged by SID, where they were set](docs/adr/0004-folder-permissions-judged-by-sid.md) | Names change with the language of Windows; a permission inherited by a thousand folders is fixed in one place. |
 | Objects out, formatting last | Results can be filtered, exported and compared; the tables come from a format file, not from the cmdlets. |
 | PowerShell 7 only | Runs on Windows and Linux, so the logic is tested on both; Windows PowerShell 5.1 no longer evolves. |
 | Help written in Markdown | Reviewed like any other change; [PlatyPS](https://github.com/PowerShell/platyPS) builds it into the help file. |
@@ -231,9 +235,16 @@ Every pull request runs `./build.ps1` on **Linux and Windows**:
   not mocked: the tests start real TLS servers on 127.0.0.1 (one sends its intermediate, one does
   not, one has expired, one never answers) on Linux and Windows. On Windows, a test also adds a
   certificate to the current user's store, finds it, and removes it.
+- **A folder tree with real permissions.** The folder permission rules are tested on Linux with
+  prepared permissions, and the walk on a real folder tree (with a symbolic link it must not
+  follow). On Windows, a test builds a tree with real permissions: broken inheritance, a permission
+  for the user running the tests, full control for BUILTIN\Users, an entry for the inside of a
+  folder only, a junction, a folder it cannot list and one more than 260 characters deep. The audit
+  must find each problem, and nothing else.
 - Tests that guard the design: the manifest exports exactly the public cmdlets, every exported
-  cmdlet uses a read-only verb, and every cmdlet has a synopsis, a description, an example and a
-  description for each parameter.
+  cmdlet uses a read-only verb, the code calls no command or method that writes (Set-Acl and the
+  like; the test reads the syntax tree of every file), and every cmdlet has a synopsis, a
+  description, an example and a description for each parameter.
 - **Help check:** the help file built from `docs/commands` must match the one committed.
 
 ## Development
@@ -277,6 +288,11 @@ Report vulnerabilities privately: see [SECURITY.md](SECURITY.md).
   only speaks TLS from the first byte: services that switch to TLS later (SMTP with STARTTLS) are
   not supported. When a chain does not reach a root this computer knows, it says `UnknownIssuer`
   instead of guessing; `-CertificateAuthority` takes the certificates of a private PKI.
+- `Get-WinOpsAuditFolderPermission` reads folders, not files, and only their access list: not the
+  owner, and not the permissions of the share itself, which also limit access over the network.
+  Deny entries are not reported. It needs an account that can read the permissions and list the
+  folders; what it cannot read comes out as an error, never as "no findings". If a domain
+  controller does not answer, domain accounts come out as Unknown and are not taken for users.
 - 64-bit Windows only (Windows 11 and every Windows Server since 2008 R2 are). Windows PowerShell
   5.1 is not supported.
 - The Active Directory rules read the directory over LDAP; they will not use Microsoft's
@@ -284,7 +300,6 @@ Report vulnerabilities privately: see [SECURITY.md](SECURITY.md).
 
 | Next | What |
 | --- | --- |
-| Folder permissions | NTFS ACL audit |
 | Lab | A disposable Samba domain with planted problems, for the integration tests |
 | Active Directory | Accounts, groups and delegation |
 | Reports | HTML, CSV, JSON, and the difference between two runs |
