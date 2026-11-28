@@ -5,7 +5,7 @@ HelpInfoUri: ''
 Locale: en-US
 Module Guid: f96ef356-b003-45ba-8187-0a3937b0a3b0
 Module Name: WinOpsAudit
-ms.date: 11/27/2026
+ms.date: 11/28/2026
 PlatyPS schema version: 2024-05-01
 title: WinOpsAudit Module
 ---
@@ -21,6 +21,10 @@ Read-only audits for Windows administrators: inventory, certificates, folder per
 ### [Get-WinOpsAuditCertificate](Get-WinOpsAuditCertificate.md)
 
 Lists the certificates in the certificate stores of this computer, with when they expire and what is wrong with them.
+
+### [Get-WinOpsAuditFolderPermission](Get-WinOpsAuditFolderPermission.md)
+
+Audits the NTFS permissions of a folder and the folders inside it: broken inheritance, permissions given to users instead of groups, and full control where modify would do.
 
 ### [Get-WinOpsAuditInventory](Get-WinOpsAuditInventory.md)
 
