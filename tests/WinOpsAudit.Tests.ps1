@@ -54,7 +54,8 @@ Describe 'The module' {
         $found = foreach ($file in Get-ChildItem -Path (Join-Path $PSScriptRoot '../src') -Recurse -Include '*.ps1', '*.psm1') {
             $tree = [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref] $null, [ref] $null)
             $commands = $tree.FindAll({ param($node) $node -is [System.Management.Automation.Language.CommandAst] }, $true)
-            foreach ($name in $commands.ForEach({ $_.GetCommandName() })) {
+            foreach ($command in $commands) {
+                $name = $command.GetCommandName()
                 if ($name -and ($name -split '-')[0] -in $writingVerbs -and $name -notin $harmless) {
                     "$($file.Name): $name"
                 }

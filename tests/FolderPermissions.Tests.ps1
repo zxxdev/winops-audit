@@ -25,7 +25,8 @@ BeforeAll {
         WriteOwner     = 0x80000L
     }
     $domain = 'S-1-5-21-1004336348-1177238915-682003330'
-    $sid = @{
+    # Not $sid: PowerShell does not tell $sid from $Sid, the parameter of the mocked helpers.
+    $sidOf = @{
         Administrators = 'S-1-5-32-544'
         Users          = 'S-1-5-32-545'
         System         = 'S-1-5-18'
@@ -36,13 +37,13 @@ BeforeAll {
         Gone           = "$domain-1199"
     }
     $account = @{
-        ($sid.Administrators) = @{ Name = 'BUILTIN\Administrators'; AccountType = 'Group' }
-        ($sid.Users)          = @{ Name = 'BUILTIN\Users'; AccountType = 'Group' }
-        ($sid.System)         = @{ Name = 'NT AUTHORITY\SYSTEM'; AccountType = 'WellKnown' }
-        ($sid.CreatorOwner)   = @{ Name = 'CREATOR OWNER'; AccountType = 'WellKnown' }
-        ($sid.DomainAdmins)   = @{ Name = 'CONTOSO\Domain Admins'; AccountType = 'Group' }
-        ($sid.Alice)          = @{ Name = 'CONTOSO\alice'; AccountType = 'User' }
-        ($sid.Finance)        = @{ Name = 'CONTOSO\Finance'; AccountType = 'Group' }
+        ($sidOf.Administrators) = @{ Name = 'BUILTIN\Administrators'; AccountType = 'Group' }
+        ($sidOf.Users)          = @{ Name = 'BUILTIN\Users'; AccountType = 'Group' }
+        ($sidOf.System)         = @{ Name = 'NT AUTHORITY\SYSTEM'; AccountType = 'WellKnown' }
+        ($sidOf.CreatorOwner)   = @{ Name = 'CREATOR OWNER'; AccountType = 'WellKnown' }
+        ($sidOf.DomainAdmins)   = @{ Name = 'CONTOSO\Domain Admins'; AccountType = 'Group' }
+        ($sidOf.Alice)          = @{ Name = 'CONTOSO\alice'; AccountType = 'User' }
+        ($sidOf.Finance)        = @{ Name = 'CONTOSO\Finance'; AccountType = 'Group' }
     }
     # What Resolve-AccountSid would say. A SID it does not know is Unknown, as for a deleted account.
     $resolveAccount = {
@@ -83,9 +84,9 @@ BeforeAll {
             [object[]] $Entries = @()
         )
         $inherited = @(
-            New-Entry -Sid $sid.Administrators -Rights $right.FullControl -Inherited:(-not $Protected)
-            New-Entry -Sid $sid.System -Rights $right.FullControl -Inherited:(-not $Protected)
-            New-Entry -Sid $sid.Users -Rights $right.ReadAndExecute -Inherited:(-not $Protected)
+            New-Entry -Sid $sidOf.Administrators -Rights $right.FullControl -Inherited:(-not $Protected)
+            New-Entry -Sid $sidOf.System -Rights $right.FullControl -Inherited:(-not $Protected)
+            New-Entry -Sid $sidOf.Users -Rights $right.ReadAndExecute -Inherited:(-not $Protected)
         )
         [pscustomobject]@{
             Path                 = $Path
@@ -99,7 +100,7 @@ BeforeAll {
         param(
             [pscustomobject] $Folder,
             [switch] $IsRoot,
-            [string[]] $Allowed = @($sid.Administrators, $sid.System, $sid.CreatorOwner)
+            [string[]] $Allowed = @($sidOf.Administrators, $sidOf.System, $sidOf.CreatorOwner)
         )
         $parameters = @{ Folder = $Folder; IsRoot = [bool]$IsRoot; Allowed = $Allowed; Resolve = $resolveAccount }
         @(InModuleScope WinOpsAudit -Parameters $parameters {
@@ -125,7 +126,7 @@ Describe 'Folder permission rules' {
     }
 
     It 'does not flag a folder that inherits (ACL-001)' {
-        Get-TestFinding -Folder (New-TestFolder -Entries (New-Entry -Sid $sid.Finance -Rights $right.Modify)) |
+        Get-TestFinding -Folder (New-TestFolder -Entries (New-Entry -Sid $sidOf.Finance -Rights $right.Modify)) |
             Should -BeNullOrEmpty
     }
 
@@ -134,11 +135,11 @@ Describe 'Folder permission rules' {
     }
 
     It 'flags a user account given its own permission (ACL-002)' {
-        $findings = Get-TestFinding -Folder (New-TestFolder -Entries (New-Entry -Sid $sid.Alice -Rights $right.Modify))
+        $findings = Get-TestFinding -Folder (New-TestFolder -Entries (New-Entry -Sid $sidOf.Alice -Rights $right.Modify))
         $findings.Count | Should -Be 1
         $findings[0].Rule | Should -Be 'ACL-002'
         $findings[0].Identity | Should -Be 'CONTOSO\alice'
-        $findings[0].Sid | Should -Be $sid.Alice
+        $findings[0].Sid | Should -Be $sidOf.Alice
         $findings[0].AccountType | Should -Be 'User'
         $findings[0].Rights | Should -Be 'Modify'
         $findings[0].IsInherited | Should -BeFalse
@@ -147,17 +148,17 @@ Describe 'Folder permission rules' {
     }
 
     It 'does not flag a group given its own permission (ACL-002)' {
-        Get-TestFinding -Folder (New-TestFolder -Entries (New-Entry -Sid $sid.Finance -Rights $right.Modify)) |
+        Get-TestFinding -Folder (New-TestFolder -Entries (New-Entry -Sid $sidOf.Finance -Rights $right.Modify)) |
             Should -BeNullOrEmpty
     }
 
     It 'does not flag a user permission on the folders that inherit it, only where it was set (ACL-002)' {
-        $folder = New-TestFolder -Entries (New-Entry -Sid $sid.Alice -Rights $right.Modify -Inherited)
+        $folder = New-TestFolder -Entries (New-Entry -Sid $sidOf.Alice -Rights $right.Modify -Inherited)
         Get-TestFinding -Folder $folder | Should -BeNullOrEmpty
     }
 
     It 'flags at the audited root a user permission inherited from above it, and says so (ACL-002)' {
-        $folder = New-TestFolder -Entries (New-Entry -Sid $sid.Alice -Rights $right.Modify -Inherited)
+        $folder = New-TestFolder -Entries (New-Entry -Sid $sidOf.Alice -Rights $right.Modify -Inherited)
         $findings = Get-TestFinding -Folder $folder -IsRoot
         $findings.Rule | Should -Be 'ACL-002'
         $findings[0].IsInherited | Should -BeTrue
@@ -165,7 +166,7 @@ Describe 'Folder permission rules' {
     }
 
     It 'never takes a SID it cannot look up for a user (ACL-002)' {
-        Get-TestFinding -Folder (New-TestFolder -Entries (New-Entry -Sid $sid.Gone -Rights $right.Modify)) |
+        Get-TestFinding -Folder (New-TestFolder -Entries (New-Entry -Sid $sidOf.Gone -Rights $right.Modify)) |
             Should -BeNullOrEmpty
     }
 
@@ -183,12 +184,12 @@ Describe 'Folder permission rules' {
     }
 
     It 'does not flag a deny entry, even for a user with full control (ACL-002, ACL-003)' {
-        Get-TestFinding -Folder (New-TestFolder -Entries (New-Entry -Sid $sid.Alice -Rights $right.FullControl -Deny)) |
+        Get-TestFinding -Folder (New-TestFolder -Entries (New-Entry -Sid $sidOf.Alice -Rights $right.FullControl -Deny)) |
             Should -BeNullOrEmpty
     }
 
     It 'flags full control given to a group (ACL-003)' {
-        $findings = Get-TestFinding -Folder (New-TestFolder -Entries (New-Entry -Sid $sid.Finance -Rights $right.FullControl))
+        $findings = Get-TestFinding -Folder (New-TestFolder -Entries (New-Entry -Sid $sidOf.Finance -Rights $right.FullControl))
         $findings.Count | Should -Be 1
         $findings[0].Rule | Should -Be 'ACL-003'
         $findings[0].Identity | Should -Be 'CONTOSO\Finance'
@@ -198,21 +199,21 @@ Describe 'Folder permission rules' {
 
     It 'does not flag full control for administrators, SYSTEM, CREATOR OWNER or Domain Admins (ACL-003)' {
         $entries = @(
-            New-Entry -Sid $sid.Administrators -Rights $right.FullControl
-            New-Entry -Sid $sid.System -Rights $right.FullControl
-            New-Entry -Sid $sid.CreatorOwner -Rights $right.GenericAll -Propagation InheritOnly
-            New-Entry -Sid $sid.DomainAdmins -Rights $right.FullControl
+            New-Entry -Sid $sidOf.Administrators -Rights $right.FullControl
+            New-Entry -Sid $sidOf.System -Rights $right.FullControl
+            New-Entry -Sid $sidOf.CreatorOwner -Rights $right.GenericAll -Propagation InheritOnly
+            New-Entry -Sid $sidOf.DomainAdmins -Rights $right.FullControl
         )
         Get-TestFinding -Folder (New-TestFolder -Entries $entries) | Should -BeNullOrEmpty
     }
 
     It 'does not flag modify (ACL-003)' {
-        Get-TestFinding -Folder (New-TestFolder -Entries (New-Entry -Sid $sid.Finance -Rights $right.Modify)) |
+        Get-TestFinding -Folder (New-TestFolder -Entries (New-Entry -Sid $sidOf.Finance -Rights $right.Modify)) |
             Should -BeNullOrEmpty
     }
 
     It 'flags full control written as a generic right (ACL-003)' {
-        $findings = Get-TestFinding -Folder (New-TestFolder -Entries (New-Entry -Sid $sid.Finance -Rights $right.GenericAll))
+        $findings = Get-TestFinding -Folder (New-TestFolder -Entries (New-Entry -Sid $sidOf.Finance -Rights $right.GenericAll))
         $findings.Rule | Should -Be 'ACL-003'
         $findings[0].Rights | Should -Be 'FullControl'
     }
@@ -222,7 +223,7 @@ Describe 'Folder permission rules' {
         @{ Case = 'take ownership'; Extra = 0x80000L; Rights = 'Modify, TakeOwnership'; Detail = '^It can take ownership' }
         @{ Case = 'do both'; Extra = 0xC0000L; Rights = 'Modify, ChangePermissions, TakeOwnership'; Detail = 'change the permissions and take ownership' }
     ) {
-        $entry = New-Entry -Sid $sid.Finance -Rights ($right.Modify -bor $Extra)
+        $entry = New-Entry -Sid $sidOf.Finance -Rights ($right.Modify -bor $Extra)
         $findings = Get-TestFinding -Folder (New-TestFolder -Entries $entry)
         $findings.Rule | Should -Be 'ACL-003'
         $findings[0].Rights | Should -Be $Rights
@@ -230,26 +231,26 @@ Describe 'Folder permission rules' {
     }
 
     It 'says what an entry for the inside of the folder only applies to (ACL-003)' {
-        $entry = New-Entry -Sid $sid.Finance -Rights $right.FullControl -Propagation InheritOnly
+        $entry = New-Entry -Sid $sidOf.Finance -Rights $right.FullControl -Propagation InheritOnly
         $findings = Get-TestFinding -Folder (New-TestFolder -Entries $entry)
         $findings.Rule | Should -Be 'ACL-003'
         $findings[0].AppliesTo | Should -Be 'Subfolders and files only'
     }
 
     It 'flags a SID it cannot look up with full control, and shows the SID (ACL-003)' {
-        $findings = Get-TestFinding -Folder (New-TestFolder -Entries (New-Entry -Sid $sid.Gone -Rights $right.FullControl))
+        $findings = Get-TestFinding -Folder (New-TestFolder -Entries (New-Entry -Sid $sidOf.Gone -Rights $right.FullControl))
         $findings.Rule | Should -Be 'ACL-003'
-        $findings[0].Identity | Should -Be $sid.Gone
+        $findings[0].Identity | Should -Be $sidOf.Gone
         $findings[0].AccountType | Should -Be 'Unknown'
     }
 
     It 'takes other identities that may have full control (ACL-003)' {
-        $folder = New-TestFolder -Entries (New-Entry -Sid $sid.Finance -Rights $right.FullControl)
-        Get-TestFinding -Folder $folder -Allowed $sid.Administrators, $sid.Finance | Should -BeNullOrEmpty
+        $folder = New-TestFolder -Entries (New-Entry -Sid $sidOf.Finance -Rights $right.FullControl)
+        Get-TestFinding -Folder $folder -Allowed $sidOf.Administrators, $sidOf.Finance | Should -BeNullOrEmpty
     }
 
     It 'gives a user with full control one finding per rule (ACL-002, ACL-003)' {
-        $findings = Get-TestFinding -Folder (New-TestFolder -Entries (New-Entry -Sid $sid.Alice -Rights $right.FullControl))
+        $findings = Get-TestFinding -Folder (New-TestFolder -Entries (New-Entry -Sid $sidOf.Alice -Rights $right.FullControl))
         $findings.Rule | Sort-Object | Should -Be 'ACL-002', 'ACL-003'
     }
 }
@@ -346,11 +347,11 @@ Describe 'Get-WinOpsAuditFolderPermission' {
         $root = (Resolve-Path -LiteralPath $tree).ProviderPath
 
         $folderOf = @{
-            Shares  = New-TestFolder -Entries (New-Entry -Sid $sid.Alice -Rights $right.Modify -Inherited)
+            Shares  = New-TestFolder -Entries (New-Entry -Sid $sidOf.Alice -Rights $right.Modify -Inherited)
             Broken  = New-TestFolder -Protected
             Visible = New-TestFolder -Protected
-            People  = New-TestFolder -Entries (New-Entry -Sid $sid.Alice -Rights $right.Modify)
-            Deep    = New-TestFolder -Entries (New-Entry -Sid $sid.Finance -Rights $right.FullControl)
+            People  = New-TestFolder -Entries (New-Entry -Sid $sidOf.Alice -Rights $right.Modify)
+            Deep    = New-TestFolder -Entries (New-Entry -Sid $sidOf.Finance -Rights $right.FullControl)
             Hidden  = New-TestFolder -Protected
             Outside = New-TestFolder -Protected
         }
@@ -447,11 +448,11 @@ Describe 'Get-WinOpsAuditFolderPermission' {
 
     It 'looks up each account once, however many folders it is on' {
         Get-WinOpsAuditFolderPermission -Path $tree -ErrorAction SilentlyContinue | Out-Null
-        Should -Invoke -ModuleName WinOpsAudit Resolve-AccountSid -Times 1 -Exactly -ParameterFilter { $Sid -eq $sid.Alice }
+        Should -Invoke -ModuleName WinOpsAudit Resolve-AccountSid -Times 1 -Exactly -ParameterFilter { $Sid -eq $sidOf.Alice }
     }
 
     It 'takes other identities that may have full control, by SID' {
-        $findings = @(Get-WinOpsAuditFolderPermission -Path $tree -AllowedFullControl $sid.Finance -ErrorAction SilentlyContinue)
+        $findings = @(Get-WinOpsAuditFolderPermission -Path $tree -AllowedFullControl $sidOf.Finance -ErrorAction SilentlyContinue)
         $findings.Rule | Should -Not -Contain 'ACL-003'
     }
 
