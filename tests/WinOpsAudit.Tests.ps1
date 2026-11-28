@@ -37,14 +37,14 @@ Describe 'The module' {
     }
 
     It 'is read-only inside too: the code calls no command or method that changes anything' {
-        # Commands by verb, with the few that only write to the pipeline or the screen, or build
-        # something in memory. Methods by name: the ones that write permissions, files or the
+        # Commands by verb, with the few that only write to the pipeline or the screen, build
+        # something in memory, or say which functions the module makes public. Methods by name: the ones that write permissions, files or the
         # registry. Reads the syntax tree of every file of the module, so comments do not count.
         $writingVerbs = 'Set', 'New', 'Remove', 'Rename', 'Move', 'Copy', 'Clear', 'Add', 'Out', 'Export',
         'Install', 'Uninstall', 'Register', 'Unregister', 'Enable', 'Disable', 'Start', 'Stop', 'Restart',
         'Grant', 'Revoke', 'Reset', 'Update', 'Save', 'Publish', 'Write', 'Invoke', 'Edit', 'Lock', 'Unlock'
         $harmless = 'Write-Error', 'Write-Warning', 'Write-Verbose', 'Write-Debug', 'Write-Information',
-        'Write-Output', 'Out-String', 'Out-Null', 'New-Object', 'Add-Type'
+        'Write-Output', 'Out-String', 'Out-Null', 'New-Object', 'Add-Type', 'Export-ModuleMember'
         $writingMethods = 'SetAccessControl', 'SetAccessRule', 'SetAccessRuleProtection', 'AddAccessRule',
         'RemoveAccessRule', 'RemoveAccessRuleAll', 'RemoveAccessRuleSpecific', 'PurgeAccessRules',
         'ResetAccessRule', 'ModifyAccessRule', 'SetOwner', 'SetGroup', 'SetSecurityDescriptorBinaryForm',
