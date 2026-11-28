@@ -145,6 +145,33 @@ incomplete-chain.badssl.com       30 Expiring         0 MissingIntermediate CN=Y
 expired.badssl.com             -4246 Expired          2 Complete                                                                    CRT-001
 ```
 
+The folder permissions, from the same runner on 2026-11-28 (the step "Show the folder permission
+audit of a test tree"). The CI builds a small tree with real permissions and known problems
+([tests/TestFolderTree.ps1](tests/TestFolderTree.ps1)) and audits it: a folder that does not
+inherit, full control for `BUILTIN\Users` (on one folder for everything, on another for the inside
+only), a folder more than 260 characters deep, and a permission for a user account. `Link` is a
+junction, so it is not followed, and `Locked` cannot be listed: that comes out as an error, never
+as "no findings" ([ADR 0004](docs/adr/0004-folder-permissions-judged-by-sid.md)):
+
+```powershell
+Get-WinOpsAuditFolderPermission -Path D:\a\_temp\example\Shares | Format-Table Rule, Identity, Rights, AppliesTo, Path
+```
+
+```text
+Rule    Identity                  Rights      AppliesTo                         Path
+----    --------                  ------      ---------                         ----
+ACL-001                                                                         D:\a\_temp\example\Shares\Broken
+ACL-003 BUILTIN\Users             FullControl This folder, subfolders and files D:\a\_temp\example\Shares\GroupFull
+ACL-003 BUILTIN\Users             FullControl Subfolders and files only         D:\a\_temp\example\Shares\InheritOnly
+ACL-001                                                                         D:\a\_temp\example\Shares\Long\A folder with a long name, level 1 of six\A folder with a long name, level 2 of six\A folder with a long name, level 3 of six\A folder with a long name, level 4 of six\A folder with a long name, level 5 of six\A folder with a long name, level 6 of six
+ACL-002 runnervmop6rv\runneradmin Modify      This folder, subfolders and files D:\a\_temp\example\Shares\UserDirect
+
+Error: Could not list the folders inside D:\a\_temp\example\Shares\Locked: Access to the path 'D:\a\_temp\example\Shares\Locked' is denied.
+```
+
+Each object also carries the SID, the account type, whether the entry is inherited, and a line
+that says why it matters, so it can be filtered or exported like the rest.
+
 And the rule catalog:
 
 ```powershell
