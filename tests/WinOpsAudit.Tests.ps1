@@ -51,8 +51,19 @@ Describe 'The module' {
         'Delete', 'MoveTo', 'CopyTo', 'Create', 'CreateSubdirectory', 'SetValue', 'DeleteValue',
         'CreateSubKey', 'DeleteSubKey', 'DeleteSubKeyTree', 'WriteAllText', 'WriteAllBytes', 'AppendAllText'
 
-        $found = foreach ($file in Get-ChildItem -Path (Join-Path $PSScriptRoot '../src') -Recurse -Include '*.ps1', '*.psm1') {
+        # Native Windows calls declared in C# (Add-Type) are checked by name: only these may appear.
+        $allowedNativeCalls = @('LookupAccountSid')
+
+        $files = @(Get-ChildItem -Path (Join-Path $PSScriptRoot '../src') -Recurse -Include '*.ps1', '*.psm1')
+        $files.Count | Should -BeGreaterThan 10 -Because 'the test must read the code of the module'
+        $found = foreach ($file in $files) {
             $tree = [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref] $null, [ref] $null)
+            $nativeCalls = [regex]::Matches((Get-Content -LiteralPath $file.FullName -Raw), 'static\s+extern\s+\S+\s+(\w+)\s*\(')
+            foreach ($call in $nativeCalls) {
+                if ($call.Groups[1].Value -notin $allowedNativeCalls) {
+                    "$($file.Name): native $($call.Groups[1].Value)"
+                }
+            }
             $commands = $tree.FindAll({ param($node) $node -is [System.Management.Automation.Language.CommandAst] }, $true)
             foreach ($command in $commands) {
                 $name = $command.GetCommandName()

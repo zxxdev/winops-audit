@@ -428,10 +428,11 @@ Describe 'Get-WinOpsAuditFolderPermission' {
         $findings.Count | Should -Be 5
     }
 
-    It 'does not follow junctions or symbolic links, and says so' {
-        $verbose = Get-WinOpsAuditFolderPermission -Path $tree -Verbose -ErrorAction SilentlyContinue 4>&1 |
-            Where-Object { $_ -is [System.Management.Automation.VerboseRecord] }
-        $verbose.Message | Should -Match 'Skipped .*Link: it is a junction or a symbolic link'
+    It 'does not follow junctions or symbolic links, and warns about each one' {
+        $warnings = @(Get-WinOpsAuditFolderPermission -Path $tree -ErrorAction SilentlyContinue 3>&1 |
+                Where-Object { $_ -is [System.Management.Automation.WarningRecord] })
+        $warnings.Count | Should -Be 1
+        $warnings[0].Message | Should -Match '^Skipped .*Link and everything inside it: it is a junction'
         Should -Invoke -ModuleName WinOpsAudit Get-FolderSecurity -Times 0 -Exactly -ParameterFilter {
             $Path -match 'Link|Outside'
         }
@@ -449,6 +450,20 @@ Describe 'Get-WinOpsAuditFolderPermission' {
     It 'looks up each account once, however many folders it is on' {
         Get-WinOpsAuditFolderPermission -Path $tree -ErrorAction SilentlyContinue | Out-Null
         Should -Invoke -ModuleName WinOpsAudit Resolve-AccountSid -Times 1 -Exactly -ParameterFilter { $Sid -eq $sidOf.Alice }
+    }
+
+    It 'lets administrators, SYSTEM, CREATOR OWNER, TrustedInstaller and Domain Admins have full control by default' {
+        Mock -ModuleName WinOpsAudit Get-FolderSecurity {
+            $entries = @(
+                New-Entry -Sid $sidOf.Administrators -Rights $right.FullControl
+                New-Entry -Sid $sidOf.System -Rights $right.FullControl
+                New-Entry -Sid $sidOf.CreatorOwner -Rights $right.GenericAll -Propagation InheritOnly
+                New-Entry -Sid 'S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464' -Rights $right.FullControl
+                New-Entry -Sid $sidOf.DomainAdmins -Rights $right.FullControl
+            )
+            [pscustomobject]@{ Path = $Path; InheritanceProtected = $true; Entries = $entries }
+        }
+        Get-WinOpsAuditFolderPermission -Path $tree -Depth 0 -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
     }
 
     It 'takes other identities that may have full control, by SID' {
@@ -522,6 +537,7 @@ Describe 'On a real Windows folder tree' -Skip:(-not $IsWindows) {
             '\GroupFull ACL-003'
             '\InheritOnly ACL-003'
             "$deepest ACL-001"
+            '\Trailing \Inner ACL-001'
             '\UserDirect ACL-002')
     }
 
@@ -538,12 +554,23 @@ Describe 'On a real Windows folder tree' -Skip:(-not $IsWindows) {
         $user.Rights | Should -Be 'Modify'
     }
 
+    It 'walks into a folder whose name ends in a space (ACL-001)' {
+        $findings.Path | Should -Contain (Join-Path $tree.Root 'Trailing \Inner')
+    }
+
     It 'flags full control for BUILTIN\Users by SID, whatever the language of Windows (ACL-003)' {
         $full = @($findings | Where-Object Rule -EQ 'ACL-003')
         $full.Sid | Sort-Object -Unique | Should -Be 'S-1-5-32-545'
         $full.AccountType | Sort-Object -Unique | Should -Be 'Group'
         $full.Rights | Sort-Object -Unique | Should -Be 'FullControl'
         ($full | Where-Object Path -Like '*InheritOnly').AppliesTo | Should -Be 'Subfolders and files only'
+    }
+
+    It 'reads generic rights as they are stored: generic all is full control, generic read is no finding (ACL-003)' {
+        # InheritOnly holds GA and GR entries for BUILTIN\Users: only the first is a finding.
+        $generic = @($findings | Where-Object Path -Like '*InheritOnly')
+        $generic.Count | Should -Be 1
+        $generic[0].Rights | Should -Be 'FullControl'
     }
 
     It 'does not follow the junction' {
@@ -561,6 +588,6 @@ Describe 'On a real Windows folder tree' -Skip:(-not $IsWindows) {
         $users = ([System.Security.Principal.SecurityIdentifier]'S-1-5-32-545').Translate([System.Security.Principal.NTAccount]).Value
         $allowed = @(Get-WinOpsAuditFolderPermission -Path $tree.Root -AllowedFullControl $users -ErrorAction SilentlyContinue)
         $allowed.Rule | Should -Not -Contain 'ACL-003'
-        $allowed.Count | Should -Be 3
+        $allowed.Count | Should -Be 4
     }
 }

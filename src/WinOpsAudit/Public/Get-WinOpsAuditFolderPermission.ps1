@@ -132,12 +132,17 @@ function Get-WinOpsAuditFolderPermission {
                 }
                 # Pushed last name first, so they come out in name order.
                 foreach ($child in $children | Sort-Object -Property Name -Descending) {
+                    # From the name, not FullName: on Windows the folder was listed by its
+                    # extended path (\\?\), which is not what the findings should show.
+                    $childPath = [System.IO.Path]::Join($current.Path, $child.Name)
                     if ($child.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
-                        # A junction or a symbolic link can lead out of the tree, or into a loop.
-                        Write-Verbose "Skipped $($child.FullName): it is a junction or a symbolic link."
+                        # A junction, a symbolic link or another reparse point (a DFS link, a
+                        # OneDrive folder) can lead out of the tree, or into a loop. Not audited,
+                        # and said out loud: skipped must not look like "no findings".
+                        Write-Warning "Skipped $childPath and everything inside it: it is a junction, a symbolic link or another reparse point."
                         continue
                     }
-                    $pending.Push([pscustomobject]@{ Path = $child.FullName; Level = $current.Level + 1 })
+                    $pending.Push([pscustomobject]@{ Path = $childPath; Level = $current.Level + 1 })
                 }
             }
         }

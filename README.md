@@ -265,9 +265,9 @@ Every pull request runs `./build.ps1` on **Linux and Windows**:
 - **A folder tree with real permissions.** The folder permission rules are tested on Linux with
   prepared permissions, and the walk on a real folder tree (with a symbolic link it must not
   follow). On Windows, a test builds a tree with real permissions: broken inheritance, a permission
-  for the user running the tests, full control for BUILTIN\Users, an entry for the inside of a
-  folder only, a junction, a folder it cannot list and one more than 260 characters deep. The audit
-  must find each problem, and nothing else.
+  for the user running the tests, full control for BUILTIN\Users, generic rights for the inside
+  of a folder only, a junction, a folder it cannot list, a folder whose name ends in a space and
+  one more than 260 characters deep. The audit must find each problem, and nothing else.
 - Tests that guard the design: the manifest exports exactly the public cmdlets, every exported
   cmdlet uses a read-only verb, the code calls no command or method that writes (Set-Acl and the
   like; the test reads the syntax tree of every file), and every cmdlet has a synopsis, a
@@ -318,8 +318,12 @@ Report vulnerabilities privately: see [SECURITY.md](SECURITY.md).
 - `Get-WinOpsAuditFolderPermission` reads folders, not files, and only their access list: not the
   owner, and not the permissions of the share itself, which also limit access over the network.
   Deny entries are not reported. It needs an account that can read the permissions and list the
-  folders; what it cannot read comes out as an error, never as "no findings". If a domain
-  controller does not answer, domain accounts come out as Unknown and are not taken for users.
+  folders; what it cannot read comes out as an error, never as "no findings". Junctions, symbolic
+  links and other reparse points (DFS links, OneDrive folders) are skipped with a warning.
+  Accounts are looked up on the computer running it: on another server's path (`\\fs01\Finance`),
+  that server's local accounts come out as Unknown and ACL-002 misses them; the same happens to
+  domain accounts if no domain controller answers. Looking them up on the server itself comes with
+  the "At scale" step.
 - 64-bit Windows only (Windows 11 and every Windows Server since 2008 R2 are). Windows PowerShell
   5.1 is not supported.
 - The Active Directory rules read the directory over LDAP; they will not use Microsoft's

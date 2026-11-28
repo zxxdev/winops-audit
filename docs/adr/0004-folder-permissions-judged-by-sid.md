@@ -58,5 +58,9 @@ How the rules read the entries:
 - `Resolve-AccountSid` compiles a small C# class the first time it runs (about a second).
 - Only folders are read, not files, and the permissions of the share itself are not read; both are
   in the README's limitations. Explicit deny entries are not reported.
-- If Windows cannot reach a domain controller, domain accounts come out as Unknown: ACL-002 then
-  misses them rather than guessing. To watch if it causes complaints in real use.
+- Accounts are looked up on the computer that runs the audit. If it cannot reach a domain
+  controller, domain accounts come out as Unknown; on a path of another server, so do that
+  server's local accounts. ACL-002 then misses them rather than guessing. Asking the server of
+  the path instead belongs with the remote, at-scale work.
+- Junctions, symbolic links and every other reparse point are skipped, with a warning: a DFS
+  link can lead to another server, and a folder left out must never look like a clean one.

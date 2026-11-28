@@ -40,9 +40,9 @@ Three rules are checked:
 
 An inherited permission is reported once, on the folder where it was set, not on every folder below it. On the folder given in Path, the place where an inherited permission was set is outside the audit, so the inherited permissions are checked there too, and the finding says so. Deny entries take access away, so no rule is about them. Generic rights, such as "generic all", count as the file rights they stand for, and a permission that only applies to what is inside a folder says so in AppliesTo.
 
-Identities are compared by their SID, never by their name: names change with the language of Windows. Each SID is looked up once per run. A SID that Windows cannot look up, such as the one of a deleted account, is shown as it is, with the account type Unknown, and never taken for a user.
+Identities are compared by their SID, never by their name: names change with the language of Windows. Each SID is looked up once per run, on the computer running the command. A SID that Windows cannot look up, such as the one of a deleted account, is shown as it is, with the account type Unknown, and never taken for a user.
 
-Junctions and symbolic links are not followed: they can lead out of the folder given or into a loop. They are named in the verbose output.
+Junctions, symbolic links and other reparse points (such as DFS links or OneDrive folders) are not followed: they can lead out of the folder given or into a loop. A warning names each one, so a folder left out never looks like a folder with no findings. Folder names that end in a space or a dot are read as they are.
 
 A folder whose permissions cannot be read, or that cannot be listed, does not stop the audit: an error says which folder and why, and the other folders are still audited. Folders are walked depth first, in name order, and the findings come out as they are found.
 
@@ -166,7 +166,7 @@ One object per problem, with the properties ComputerName, Path, Rule (ACL-001, A
 
 ## NOTES
 
-It reads only the access list of each folder: not the owner, and not the audit list, which would need a privilege. The account running it needs to be able to read the permissions of the folders and to list them; a backup operator or an administrator usually can. The permissions of the share itself, which also limit access over the network, are not read. These are audit rules ACL-001, ACL-002 and ACL-003.
+It reads only the access list of each folder: not the owner, and not the audit list, which would need a privilege. The account running it needs to be able to read the permissions of the folders and to list them; a backup operator or an administrator usually can. The permissions of the share itself, which also limit access over the network, are not read. Accounts are looked up on the computer running the command: on a path of another server (\\fs01\Finance), the local accounts of that server come out as Unknown, so ACL-002 does not see them; domain accounts are found as usual. These are audit rules ACL-001, ACL-002 and ACL-003.
 
 ## RELATED LINKS
 

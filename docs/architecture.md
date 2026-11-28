@@ -102,9 +102,10 @@ flowchart LR
   Whether a SID is a user or a group is asked to Windows one SID at a time, and the cmdlet keeps the
   answers for the rest of the run.
 - **The walk.** A stack of folders still to visit, depth first and in name order; findings go down
-  the pipeline as they are found. Junctions and symbolic links are skipped. A folder that cannot be
-  read or listed writes an error, and the walk goes on.
-- **Long paths.** The reader uses the extended form of the path (`\?\C:\...`), so a folder more
+  the pipeline as they are found. Junctions, symbolic links and other reparse points are skipped,
+  with a warning for each. A folder that cannot be read or listed writes an error, and the walk
+  goes on.
+- **Long paths.** The reader uses the extended form of the path (`\\?\C:\...`), so a folder more
   than 260 characters deep is read like any other. The Windows CI checks it on a real tree.
 
 ## The build

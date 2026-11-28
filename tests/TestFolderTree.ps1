@@ -6,10 +6,12 @@
 #            Broken                    ACL-001: inheritance broken
 #            Clean                     nothing to report
 #            GroupFull                 ACL-003: full control for BUILTIN\Users
-#            InheritOnly               ACL-003: full control for BUILTIN\Users, inside only
+#            InheritOnly               ACL-003: generic all for BUILTIN\Users, inside only;
+#                                      generic read too, which is no finding
 #            Link -> <Path>\Outside    a junction: not followed (Outside has a finding)
 #            Locked\Inner              Locked cannot be listed; Inner (ACL-001) is never seen
 #            Long\...\Deepest          ACL-001, over 260 characters from the drive letter
+#            "Trailing "\Inner         ACL-001, inside a folder whose name ends in a space
 #            UserDirect                ACL-002: Modify for the user running the tests
 
 function New-TestFolderTree {
@@ -43,7 +45,7 @@ function New-TestFolderTree {
         $security.AddAccessRule((New-TestAccessRule -Sid $system -Rights FullControl))
         $security.AddAccessRule((New-TestAccessRule -Sid $users -Rights Modify))
     }
-    foreach ($name in 'Broken', 'Clean', 'GroupFull', 'InheritOnly', 'Locked\Inner', 'UserDirect') {
+    foreach ($name in 'Broken', 'Clean', 'GroupFull', 'InheritOnly', 'Locked\Inner', 'Trailing \Inner', 'UserDirect') {
         New-TestDirectory -Path (Join-Path $root $name)
     }
     New-TestDirectory -Path $long
@@ -52,6 +54,7 @@ function New-TestFolderTree {
     $protect = { param($security) $security.SetAccessRuleProtection($true, $true) }
     Edit-TestFolderAcl -Path (Join-Path $root 'Broken') -Change $protect
     Edit-TestFolderAcl -Path (Join-Path $root 'Locked\Inner') -Change $protect
+    Edit-TestFolderAcl -Path (Join-Path $root 'Trailing \Inner') -Change $protect
     Edit-TestFolderAcl -Path $long -Change $protect
     Edit-TestFolderAcl -Path $outside -Change $protect
     Edit-TestFolderAcl -Path (Join-Path $root 'UserDirect') -Change {
@@ -62,9 +65,13 @@ function New-TestFolderTree {
         param($security)
         $security.AddAccessRule((New-TestAccessRule -Sid $users -Rights FullControl))
     }
+    # In SDDL, because FileSystemAccessRule refuses generic rights: GA (generic all) and GR
+    # (generic read, 0x80000000, a negative number for FileSystemRights), for the inside only.
+    # Windows keeps inherit-only entries generic, so the reader sees them as they are.
     Edit-TestFolderAcl -Path (Join-Path $root 'InheritOnly') -Change {
         param($security)
-        $security.AddAccessRule((New-TestAccessRule -Sid $users -Rights FullControl -Propagation InheritOnly))
+        $sddl = $security.GetSecurityDescriptorSddlForm('Access')
+        $security.SetSecurityDescriptorSddlForm(($sddl -replace '^(D:[A-Z]*)', '$1(A;OICIIO;GA;;;BU)(A;OICIIO;GR;;;BU)'), 'Access')
     }
     # Last, because nobody can make anything inside it afterwards: the user running the tests
     # can read its permissions (as the owner) but cannot list it.
