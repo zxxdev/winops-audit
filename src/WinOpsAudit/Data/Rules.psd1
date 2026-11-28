@@ -8,9 +8,9 @@
         @{ Id = 'CRT-001'; Area = 'Certificates'; Title = 'Certificate expires within the warning window'; Severity = 'High'; Status = 'Available'; Session = 'WK-03' }
         @{ Id = 'CRT-002'; Area = 'Certificates'; Title = 'Weak signature algorithm or key size'; Severity = 'Medium'; Status = 'Available'; Session = 'WK-03' }
         @{ Id = 'CRT-003'; Area = 'Certificates'; Title = 'Server does not send its full chain'; Severity = 'Medium'; Status = 'Available'; Session = 'WK-03' }
-        @{ Id = 'ACL-001'; Area = 'FolderPermissions'; Title = 'Inheritance broken on a folder'; Severity = 'Low'; Status = 'Planned'; Session = 'WK-04' }
-        @{ Id = 'ACL-002'; Area = 'FolderPermissions'; Title = 'Permission granted to a user instead of a group'; Severity = 'Medium'; Status = 'Planned'; Session = 'WK-04' }
-        @{ Id = 'ACL-003'; Area = 'FolderPermissions'; Title = 'Full control granted where modify would do'; Severity = 'Medium'; Status = 'Planned'; Session = 'WK-04' }
+        @{ Id = 'ACL-001'; Area = 'FolderPermissions'; Title = 'Inheritance broken on a folder'; Severity = 'Low'; Status = 'Available'; Session = 'WK-04' }
+        @{ Id = 'ACL-002'; Area = 'FolderPermissions'; Title = 'Permission granted to a user instead of a group'; Severity = 'Medium'; Status = 'Available'; Session = 'WK-04' }
+        @{ Id = 'ACL-003'; Area = 'FolderPermissions'; Title = 'Full control granted where modify would do'; Severity = 'Medium'; Status = 'Available'; Session = 'WK-04' }
         @{ Id = 'AD-001'; Area = 'ActiveDirectory'; Title = 'Account not used for a long time (lastLogonTimestamp)'; Severity = 'Medium'; Status = 'Planned'; Session = 'WK-06' }
         @{ Id = 'AD-002'; Area = 'ActiveDirectory'; Title = 'Password set never to expire on a person''s account'; Severity = 'Medium'; Status = 'Planned'; Session = 'WK-06' }
         @{ Id = 'AD-003'; Area = 'ActiveDirectory'; Title = 'Member of a privileged group, nested groups included'; Severity = 'High'; Status = 'Planned'; Session = 'WK-06' }

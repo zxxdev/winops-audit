@@ -36,6 +36,52 @@ Describe 'The module' {
         }
     }
 
+    It 'is read-only inside too: the code calls no command or method that changes anything' {
+        # Commands by verb, with the few that only write to the pipeline or the screen, build
+        # something in memory, or say which functions the module makes public. Methods by name: the ones that write permissions, files or the
+        # registry. Reads the syntax tree of every file of the module, so comments do not count.
+        $writingVerbs = 'Set', 'New', 'Remove', 'Rename', 'Move', 'Copy', 'Clear', 'Add', 'Out', 'Export',
+        'Install', 'Uninstall', 'Register', 'Unregister', 'Enable', 'Disable', 'Start', 'Stop', 'Restart',
+        'Grant', 'Revoke', 'Reset', 'Update', 'Save', 'Publish', 'Write', 'Invoke', 'Edit', 'Lock', 'Unlock'
+        $harmless = 'Write-Error', 'Write-Warning', 'Write-Verbose', 'Write-Debug', 'Write-Information',
+        'Write-Output', 'Out-String', 'Out-Null', 'New-Object', 'Add-Type', 'Export-ModuleMember'
+        $writingMethods = 'SetAccessControl', 'SetAccessRule', 'SetAccessRuleProtection', 'AddAccessRule',
+        'RemoveAccessRule', 'RemoveAccessRuleAll', 'RemoveAccessRuleSpecific', 'PurgeAccessRules',
+        'ResetAccessRule', 'ModifyAccessRule', 'SetOwner', 'SetGroup', 'SetSecurityDescriptorBinaryForm',
+        'Delete', 'MoveTo', 'CopyTo', 'Create', 'CreateSubdirectory', 'SetValue', 'DeleteValue',
+        'CreateSubKey', 'DeleteSubKey', 'DeleteSubKeyTree', 'WriteAllText', 'WriteAllBytes', 'AppendAllText'
+
+        # Native Windows calls declared in C# (Add-Type) are checked by name: only these may appear.
+        $allowedNativeCalls = @('LookupAccountSid')
+
+        $files = @(Get-ChildItem -Path (Join-Path $PSScriptRoot '../src') -Recurse -Include '*.ps1', '*.psm1')
+        $files.Count | Should -BeGreaterThan 10 -Because 'the test must read the code of the module'
+        $found = foreach ($file in $files) {
+            $tree = [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref] $null, [ref] $null)
+            $nativeCalls = [regex]::Matches((Get-Content -LiteralPath $file.FullName -Raw), 'static\s+extern\s+\S+\s+(\w+)\s*\(')
+            foreach ($call in $nativeCalls) {
+                if ($call.Groups[1].Value -notin $allowedNativeCalls) {
+                    "$($file.Name): native $($call.Groups[1].Value)"
+                }
+            }
+            $commands = $tree.FindAll({ param($node) $node -is [System.Management.Automation.Language.CommandAst] }, $true)
+            foreach ($command in $commands) {
+                $name = $command.GetCommandName()
+                if ($name -and ($name -split '-')[0] -in $writingVerbs -and $name -notin $harmless) {
+                    "$($file.Name): $name"
+                }
+            }
+            $calls = $tree.FindAll({ param($node) $node -is [System.Management.Automation.Language.InvokeMemberExpressionAst] }, $true)
+            foreach ($call in $calls) {
+                if ($call.Member -is [System.Management.Automation.Language.StringConstantExpressionAst] -and
+                    $call.Member.Value -in $writingMethods) {
+                    "$($file.Name): .$($call.Member.Value)()"
+                }
+            }
+        }
+        $found | Should -BeNullOrEmpty -Because 'the module must not change anything'
+    }
+
     It 'documents every exported cmdlet: synopsis, description, an example and each parameter' {
         foreach ($command in Get-Command -Module WinOpsAudit) {
             $help = Get-Help $command.Name -Full
