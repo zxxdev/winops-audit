@@ -149,24 +149,28 @@ The folder permissions, from the same runner on 2026-11-28 (the step "Show the f
 audit of a test tree"). The CI builds a small tree with real permissions and known problems
 ([tests/TestFolderTree.ps1](tests/TestFolderTree.ps1)) and audits it: a folder that does not
 inherit, full control for `BUILTIN\Users` (on one folder for everything, on another for the inside
-only), a folder more than 260 characters deep, and a permission for a user account. `Link` is a
-junction, so it is not followed, and `Locked` cannot be listed: that comes out as an error, never
-as "no findings" ([ADR 0004](docs/adr/0004-folder-permissions-judged-by-sid.md)):
+only, written as a generic right), a folder more than 260 characters deep, one inside a folder
+whose name ends in a space, and a permission for a user account. `Link` is a junction, so it is
+not followed, and says so; `Locked` cannot be listed, and that comes out as an error, never as "no
+findings" ([ADR 0004](docs/adr/0004-folder-permissions-judged-by-sid.md)):
 
 ```powershell
 Get-WinOpsAuditFolderPermission -Path D:\a\_temp\example\Shares | Format-Table Rule, Identity, Rights, AppliesTo, Path
 ```
 
 ```text
+WARNING: Skipped D:\a\_temp\example\Shares\Link and everything inside it: it is a junction, a symbolic link or another reparse point.
+
 Rule    Identity                  Rights      AppliesTo                         Path
 ----    --------                  ------      ---------                         ----
 ACL-001                                                                         D:\a\_temp\example\Shares\Broken
 ACL-003 BUILTIN\Users             FullControl This folder, subfolders and files D:\a\_temp\example\Shares\GroupFull
 ACL-003 BUILTIN\Users             FullControl Subfolders and files only         D:\a\_temp\example\Shares\InheritOnly
 ACL-001                                                                         D:\a\_temp\example\Shares\Long\A folder with a long name, level 1 of six\A folder with a long name, level 2 of six\A folder with a long name, level 3 of six\A folder with a long name, level 4 of six\A folder with a long name, level 5 of six\A folder with a long name, level 6 of six
+ACL-001                                                                         D:\a\_temp\example\Shares\Trailing \Inner
 ACL-002 runnervmop6rv\runneradmin Modify      This folder, subfolders and files D:\a\_temp\example\Shares\UserDirect
 
-Error: Could not list the folders inside D:\a\_temp\example\Shares\Locked: Access to the path 'D:\a\_temp\example\Shares\Locked' is denied.
+Error: Could not list the folders inside D:\a\_temp\example\Shares\Locked: Access to the path '\\?\D:\a\_temp\example\Shares\Locked' is denied.
 ```
 
 Each object also carries the SID, the account type, whether the entry is inherited, and a line
