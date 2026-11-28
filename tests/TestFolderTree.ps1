@@ -130,6 +130,7 @@ function New-TestAccessRule {
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Makes an object in memory; changes nothing on the system.')]
     [CmdletBinding()]
+    [OutputType([System.Security.AccessControl.FileSystemAccessRule])]
     param(
         [Parameter(Mandatory)] [System.Security.Principal.SecurityIdentifier] $Sid,
         [Parameter(Mandatory)] [System.Security.AccessControl.FileSystemRights] $Rights,

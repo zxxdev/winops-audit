@@ -4,6 +4,14 @@
 # behind a SID (Resolve-AccountSid). A last block builds a tree with real permissions and audits
 # it with nothing replaced, on Windows only.
 
+# Variables set in BeforeAll are read in the It blocks, which the analyzer does not follow; and
+# the New- helpers only build objects in memory.
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseDeclaredVarsMoreThanAssignments', '',
+    Justification = 'Pester: set in BeforeAll, read in It.')]
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+    Justification = 'The helpers make objects in memory; they change nothing on the system.')]
+param()
+
 BeforeAll {
     $manifest = Join-Path $PSScriptRoot '../src/WinOpsAudit/WinOpsAudit.psd1'
     Import-Module $manifest -Force

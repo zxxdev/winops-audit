@@ -23,5 +23,7 @@ function Get-SubFolder {
     $options.RecurseSubdirectories = $false
     $folder = [System.IO.DirectoryInfo]::new($Path)
     # Read to the end here, so a folder that cannot be listed fails inside this call.
-    @($folder.EnumerateDirectories('*', $options))
+    foreach ($child in $folder.EnumerateDirectories('*', $options)) {
+        $child
+    }
 }
