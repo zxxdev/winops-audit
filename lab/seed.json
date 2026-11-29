@@ -1,0 +1,169 @@
+{
+  "description": "What the test lab holds. lab/seed.py reads this file to create every object, and tests/Lab.Tests.ps1 reads it to know what to expect: one source for both. Every problem sown on purpose has a healthy twin next to it that must not be reported. 'expect' lists the audit rules that must find the object; an empty list means no rule may report it. Every name is made up.",
+  "domain": {
+    "realm": "CONTOSO.TEST",
+    "netbiosName": "CONTOSO",
+    "hostName": "dc1",
+    "baseDn": "DC=contoso,DC=test"
+  },
+  "organizationalUnits": [
+    "OU=Lab",
+    "OU=People,OU=Lab",
+    "OU=Service Accounts,OU=Lab",
+    "OU=Groups,OU=Lab",
+    "OU=Servers,OU=Lab"
+  ],
+  "users": [
+    {
+      "name": "lab.reader",
+      "ou": "OU=Service Accounts,OU=Lab",
+      "kind": "service",
+      "reader": true,
+      "expect": [],
+      "why": "The account the tests read the directory with: a normal user, not an administrator. Its password is made when the lab starts."
+    },
+    {
+      "name": "anna.recent",
+      "ou": "OU=People,OU=Lab",
+      "kind": "person",
+      "lastLogonDaysAgo": 3,
+      "expect": [],
+      "why": "Healthy twin of oscar.old: signed in three days ago."
+    },
+    {
+      "name": "oscar.old",
+      "ou": "OU=People,OU=Lab",
+      "kind": "person",
+      "lastLogonDaysAgo": 400,
+      "expect": ["AD-001"],
+      "why": "A person's account nobody has used for 400 days."
+    },
+    {
+      "name": "pat.forever",
+      "ou": "OU=People,OU=Lab",
+      "kind": "person",
+      "lastLogonDaysAgo": 5,
+      "passwordNeverExpires": true,
+      "expect": ["AD-002"],
+      "why": "A person's account whose password never expires."
+    },
+    {
+      "name": "svc-backup",
+      "ou": "OU=Service Accounts,OU=Lab",
+      "kind": "service",
+      "lastLogonDaysAgo": 1,
+      "passwordNeverExpires": true,
+      "servicePrincipalNames": ["backup/app01.contoso.test"],
+      "expect": [],
+      "why": "Healthy twin of pat.forever: the same flag on a service account, where it is usual."
+    },
+    {
+      "name": "nora.nested",
+      "ou": "OU=People,OU=Lab",
+      "kind": "person",
+      "lastLogonDaysAgo": 2,
+      "expect": ["AD-003"],
+      "why": "A domain administrator through two nested groups: Lab-Helpdesk-Leads, in Lab-IT-Admins, in Domain Admins."
+    },
+    {
+      "name": "nick.normal",
+      "ou": "OU=People,OU=Lab",
+      "kind": "person",
+      "lastLogonDaysAgo": 2,
+      "expect": [],
+      "why": "Healthy twin of nora.nested: two nested groups too, Lab-Readers in Lab-Staff, but no privileged one."
+    },
+    {
+      "name": "paul.primary",
+      "ou": "OU=People,OU=Lab",
+      "kind": "person",
+      "lastLogonDaysAgo": 4,
+      "primaryGroup": "Domain Admins",
+      "expect": ["AD-003"],
+      "why": "A domain administrator through the primary group only: the account is not in the member list of Domain Admins, so reading that list misses it."
+    },
+    {
+      "name": "penny.plain",
+      "ou": "OU=People,OU=Lab",
+      "kind": "person",
+      "lastLogonDaysAgo": 4,
+      "expect": [],
+      "why": "Healthy twin of paul.primary: the usual primary group, Domain Users. Also in the group loop."
+    }
+  ],
+  "groups": [
+    {
+      "name": "Domain Admins",
+      "builtIn": true,
+      "members": ["Lab-IT-Admins"],
+      "expect": [],
+      "why": "The privileged group of the domain. Only Lab-IT-Admins is added; Administrator stays in it."
+    },
+    {
+      "name": "Lab-IT-Admins",
+      "ou": "OU=Groups,OU=Lab",
+      "members": ["Lab-Helpdesk-Leads"],
+      "expect": [],
+      "why": "First level of the nesting that makes nora.nested an administrator."
+    },
+    {
+      "name": "Lab-Helpdesk-Leads",
+      "ou": "OU=Groups,OU=Lab",
+      "members": ["nora.nested"],
+      "expect": [],
+      "why": "Second level of the nesting."
+    },
+    {
+      "name": "Lab-Staff",
+      "ou": "OU=Groups,OU=Lab",
+      "members": ["Lab-Readers"],
+      "expect": [],
+      "why": "First level of the healthy nesting."
+    },
+    {
+      "name": "Lab-Readers",
+      "ou": "OU=Groups,OU=Lab",
+      "members": ["nick.normal"],
+      "expect": [],
+      "why": "Second level of the healthy nesting."
+    },
+    {
+      "name": "Lab-Loop-A",
+      "ou": "OU=Groups,OU=Lab",
+      "members": ["Lab-Loop-B", "penny.plain"],
+      "expect": [],
+      "why": "Contains Lab-Loop-B, which contains it back: a search through nested groups must not go round forever."
+    },
+    {
+      "name": "Lab-Loop-B",
+      "ou": "OU=Groups,OU=Lab",
+      "members": ["Lab-Loop-A"],
+      "expect": [],
+      "why": "The other half of the loop."
+    }
+  ],
+  "computers": [
+    {
+      "name": "app01",
+      "ou": "OU=Servers,OU=Lab",
+      "trustedForDelegation": true,
+      "expect": ["AD-004"],
+      "why": "A server trusted for unconstrained delegation: whoever controls it can act as anyone who connects to it."
+    },
+    {
+      "name": "web01",
+      "ou": "OU=Servers,OU=Lab",
+      "trustedForDelegation": false,
+      "expect": [],
+      "why": "A server without delegation."
+    },
+    {
+      "name": "DC1",
+      "ou": "OU=Domain Controllers",
+      "builtIn": true,
+      "trustedForDelegation": true,
+      "expect": [],
+      "why": "Healthy twin of app01: the domain controller has unconstrained delegation by design."
+    }
+  ]
+}
