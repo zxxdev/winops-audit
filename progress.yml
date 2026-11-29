@@ -55,3 +55,19 @@ areas:
       - { id: AD-002, title: "Password set never to expire on a person's account" }
       - { id: AD-003, title: "Member of a privileged group, nested groups included" }
       - { id: AD-004, title: "Trusted for unconstrained delegation" }
+
+  # The test lab runs on Linux only (Windows runners cannot run Linux containers): its evidence is
+  # the test report of the Linux job.
+  - id: lab
+    title: Test lab, a Samba domain with problems sown on purpose
+    evidence: junit
+    items:
+      - id: lab-manifest
+        title: Every problem sown has a healthy twin that no rule may report
+        tests: ["The lab manifest.*"]
+      - id: lab-connection
+        title: Read over LDAPS only, by a normal user, in pages
+        tests: ["The test lab.Connection.*"]
+      - id: lab-seeded
+        title: Every object in the directory as the manifest says
+        tests: ["The test lab.Seeded objects.*"]

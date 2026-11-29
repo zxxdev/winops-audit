@@ -108,6 +108,39 @@ flowchart LR
 - **Long paths.** The reader uses the extended form of the path (`\\?\C:\...`), so a folder more
   than 260 characters deep is read like any other. The Windows CI checks it on a real tree.
 
+## The directory and the test lab
+
+```mermaid
+flowchart LR
+    seed[(lab/seed.json<br/>objects + expected rules)] -->|seed.py, before Samba starts| dc
+    subgraph container [Container, made new on every start]
+        dc[Samba domain controller<br/>contoso.test]
+    end
+    build[build.ps1 -Task LabUp] -->|docker build, run| container
+    container -->|lab CA, reader account| out[(out/lab/)]
+    connect[Connect-LdapDirectory<br/>the only connection, LDAPS] -->|127.0.0.1:6636| dc
+    search[Search-LdapDirectory<br/>the only request: a paged search] --> connect
+    tests[tests/Lab.Tests.ps1] --> search
+    tests --> seed
+    out --> tests
+```
+
+- **LDAP, not the `ActiveDirectory` module.** `Connect-LdapDirectory` opens LDAPS with the LDAP
+  client of .NET, which works on Windows and on Linux, and signs in with a `PSCredential` or as the
+  current user. The certificate is always checked; a private CA is given as a folder on Linux, and
+  goes in the Windows certificate store on Windows.
+- **Only searches.** `Search-LdapDirectory` is the only request the module sends, and it always
+  asks for the results in pages. A test reads the code to make sure no request that adds, changes
+  or deletes appears in it.
+- **The lab** is a Samba domain controller in a container, from Debian's official image
+  ([ADR 0005](adr/0005-active-directory-tested-against-samba.md)). `lab/start.sh` makes the domain,
+  a CA for that run only (its key is deleted once the server certificate is signed) and the
+  passwords; `lab/seed.py` creates the objects from `lab/seed.json`, offline, before Samba starts.
+  No volume: every start is clean.
+- **One source of truth.** The tests read the same `seed.json` to know what to expect, so a change
+  to the manifest changes the lab and the tests together. Every problem has a healthy twin that no
+  rule may report.
+
 ## The build
 
 ```mermaid
@@ -115,9 +148,11 @@ flowchart LR
     md[docs/commands/*.md<br/>help, written by hand] -->|Help| maml[en-US/WinOpsAudit-help.xml]
     src[src/] -->|Lint| psa[PSScriptAnalyzer]
     src -->|Test| pester[Pester: results + coverage]
+    lab[lab/] -->|LabUp| pester
     maml --> pester
     maml -->|HelpCheck| diff{same as committed?}
 ```
 
 `build.ps1` runs the same steps locally and in CI, on Linux and Windows. The tools it uses are
-pinned in `build/requirements.psd1`.
+pinned in `build/requirements.psd1`. On Windows, CI runs it with `-NoLab`: GitHub's Windows
+runners cannot run Linux containers, so the tests tagged `Lab` run on Linux only.

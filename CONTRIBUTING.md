@@ -17,18 +17,26 @@ Every change follows the same path, including my own:
 
 ## Running the checks
 
-Requirements: PowerShell 7.4 or later, on Windows, Linux or macOS.
+Requirements: PowerShell 7.4 or later, on Windows, Linux or macOS. For the test lab, Docker with
+Linux containers.
 
 ```powershell
-./build.ps1                       # everything below, in this order
+./build.ps1                       # everything below but LabDown, in this order
 ./build.ps1 -Task Bootstrap       # installs the pinned tools (current user only)
 ./build.ps1 -Task Lint            # PSScriptAnalyzer: any finding fails
+./build.ps1 -Task LabUp           # starts the test lab: a Samba domain in Docker, new every time
 ./build.ps1 -Task Test            # Pester, with coverage; fails below 80%
 ./build.ps1 -Task Help            # builds the help file from docs/commands
 ./build.ps1 -Task HelpCheck       # Help, then fails if the result is not committed
+./build.ps1 -Task LabDown         # stops and removes the test lab
 ```
 
-Test results (JUnit) and coverage (JaCoCo) are written to `out/`.
+Without Docker, add `-NoLab`: the tests tagged `Lab` are left out instead of failing. Test results
+(JUnit), coverage (JaCoCo) and what the tests need from the lab (its CA and a reader account,
+made new on every start) are written to `out/`, which Git ignores.
+
+To add something to the lab, describe it in `lab/seed.json`, with the rules that must find it in
+`expect` and a healthy twin next to it. The lab is filled from that file and the tests read it.
 
 ## The module is read-only
 
