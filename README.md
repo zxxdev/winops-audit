@@ -19,7 +19,8 @@ flowchart LR
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 > **Status: early.** Three areas work: the inventory, the certificates and the folder permissions.
-> Active Directory comes next (see the [roadmap](#limitations-and-roadmap)).
+> The [test lab](#the-test-lab) for Active Directory is ready; the Active Directory rules come next
+> (see the [roadmap](#limitations-and-roadmap)).
 
 ## Contents
 
@@ -27,6 +28,7 @@ flowchart LR
 - [What it does](#what-it-does)
 - [Quick try](#quick-try)
 - [How it works](#how-it-works)
+- [The test lab](#the-test-lab)
 - [Technical decisions](#technical-decisions)
 - [Quality](#quality)
 - [Development](#development)
@@ -239,6 +241,36 @@ or, for TLS, point them at a test server. The help is
 written in Markdown and built into the file `Get-Help` reads, and a format file gives the objects
 their default tables. More in [docs/architecture.md](docs/architecture.md).
 
+## The test lab
+
+The Active Directory rules are tested against a real directory server, never a company's: a
+**Samba domain controller in a Docker container**, made new on every start, with problems sown on
+purpose. One command starts it (it needs Docker with Linux containers):
+
+```powershell
+./build.ps1 -Task LabUp     # LDAPS on 127.0.0.1:6636; says how long it took
+./build.ps1 -Task Test      # the tests tagged Lab read it as a normal user
+./build.ps1 -Task LabDown
+```
+
+What it holds is written once, in [lab/seed.json](lab/seed.json): the lab is filled from that file
+and the tests read it to know what to expect. Every problem has a **healthy twin** that no rule may
+report, because a rule that finds everything is as useless as one that finds nothing:
+
+| Rule | Sown problem | Healthy twin |
+| --- | --- | --- |
+| AD-001 | `oscar.old`, a person's account unused for 400 days | `anna.recent`, signed in 3 days ago |
+| AD-002 | `pat.forever`, a person whose password never expires | `svc-backup`, a service account with the same flag |
+| AD-003 | `nora.nested`, a domain admin through two nested groups | `nick.normal`, two nested groups, none privileged |
+| AD-003 | `paul.primary`, a domain admin through the primary group only | `penny.plain`, the usual primary group |
+| AD-004 | `app01`, a server trusted for unconstrained delegation | `DC1`, the domain controller, which has it by design |
+
+Two groups that contain each other check that a search through nested groups does not go round
+forever. The passwords and a CA for TLS are made new on every start, inside the container; the
+tests trust that CA and never turn the certificate check off. What Samba cannot show (group policy,
+several domain controllers, Windows' own LDAP limits) is listed in
+[ADR 0005](docs/adr/0005-active-directory-tested-against-samba.md).
+
 ## Technical decisions
 
 | Decision | Why |
@@ -247,6 +279,8 @@ their default tables. More in [docs/architecture.md](docs/architecture.md).
 | [Installed software from the registry](docs/adr/0002-software-from-the-registry.md) | `Win32_Product` is slow and makes Windows check, and sometimes repair, every MSI installation. |
 | [Certificate chain judged by what the server sends](docs/adr/0003-chain-judged-by-what-the-server-sends.md) | A computer that already has the intermediate connects anyway; asking it whether the chain is valid would hide the problem. |
 | [Folder permissions judged by SID, where they were set](docs/adr/0004-folder-permissions-judged-by-sid.md) | Names change with the language of Windows; a permission inherited by a thousand folders is fixed in one place. |
+| [Active Directory tested against Samba](docs/adr/0005-active-directory-tested-against-samba.md) | A real directory server in CI, from one command and without licences; what it cannot show is written down. |
+| Active Directory over LDAP, not the `ActiveDirectory` module | The module only exists on Windows and needs a web service Samba does not have; LDAP works on both. |
 | Objects out, formatting last | Results can be filtered, exported and compared; the tables come from a format file, not from the cmdlets. |
 | PowerShell 7 only | Runs on Windows and Linux, so the logic is tested on both; Windows PowerShell 5.1 no longer evolves. |
 | Help written in Markdown | Reviewed like any other change; [PlatyPS](https://github.com/PowerShell/platyPS) builds it into the help file. |
@@ -272,25 +306,35 @@ Every pull request runs `./build.ps1` on **Linux and Windows**:
   for the user running the tests, full control for BUILTIN\Users, generic rights for the inside
   of a folder only, a junction, a folder it cannot list, a folder whose name ends in a space and
   one more than 260 characters deep. The audit must find each problem, and nothing else.
+- **A directory server.** On Linux, CI starts the [test lab](#the-test-lab) and the tests read it
+  over LDAPS as a normal user: every seeded object is where the manifest says, a password sent
+  without TLS is refused, the connection fails when the lab's CA is not trusted, and a search in
+  pages of two returns every entry. If the lab is not running, those tests fail and say how to
+  start it; they are never skipped. Windows runners cannot run Linux containers, so there CI runs
+  with `-NoLab`.
 - Tests that guard the design: the manifest exports exactly the public cmdlets, every exported
   cmdlet uses a read-only verb, the code calls no command or method that writes (Set-Acl and the
-  like; the test reads the syntax tree of every file), and every cmdlet has a synopsis, a
-  description, an example and a description for each parameter.
+  like; the test reads the syntax tree of every file) and sends no LDAP request that adds, changes
+  or deletes, and every cmdlet has a synopsis, a description, an example and a description for
+  each parameter.
 - **Help check:** the help file built from `docs/commands` must match the one committed.
 
 ## Development
 
 ```powershell
-./build.ps1                    # Bootstrap, Lint, Test and HelpCheck
+./build.ps1                    # Bootstrap, Lint, LabUp, Test and HelpCheck
+./build.ps1 -NoLab             # the same without the test lab (no Docker needed)
 ./build.ps1 -Task Lint, Test   # just some steps
 ```
 
 `Bootstrap` installs the tools pinned in `build/requirements.psd1` (Pester, PSScriptAnalyzer,
-PlatyPS) for the current user. See [CONTRIBUTING.md](CONTRIBUTING.md).
+PlatyPS) for the current user. `LabUp` needs Docker with Linux containers. See
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ```text
 src/WinOpsAudit/     the module: manifest, Public/, Private/, Data/, en-US/ (built help), format file
 tests/               Pester tests
+lab/                 the test lab: Dockerfile, start and seed scripts, seed.json (what it holds)
 docs/commands/       the help, in Markdown (the source)
 docs/adr/            decision records
 build.ps1            the build, the same locally and in CI
@@ -302,8 +346,11 @@ build.ps1            the build, the same locally and in CI
 - **No credentials in code or output.** Cmdlets that need them will take a `PSCredential` or a name
   from [SecretManagement](https://github.com/PowerShell/SecretManagement), never a password as text.
 - **A lab, never a real company.** The examples use made-up names such as `contoso.test`. The
-  Active Directory rules will be tested against a disposable Samba domain with synthetic data; that
-  lab does not exist yet.
+  Active Directory code is tested against a disposable Samba domain with synthetic data
+  ([the test lab](#the-test-lab)). Its passwords are made when it starts and never written to the
+  repository; the lab only listens on 127.0.0.1.
+- **TLS with the certificate checked, always.** The module reads a directory over LDAPS only, and
+  has no option to skip the certificate check.
 
 Report vulnerabilities privately: see [SECURITY.md](SECURITY.md).
 
@@ -330,12 +377,15 @@ Report vulnerabilities privately: see [SECURITY.md](SECURITY.md).
   the "At scale" step.
 - 64-bit Windows only (Windows 11 and every Windows Server since 2008 R2 are). Windows PowerShell
   5.1 is not supported.
-- The Active Directory rules read the directory over LDAP; they will not use Microsoft's
-  `ActiveDirectory` module, which only exists on Windows.
+- The Active Directory rules read the directory over LDAPS; they will not use Microsoft's
+  `ActiveDirectory` module, which only exists on Windows. On Windows, a directory whose CA the
+  system does not trust needs that CA in the Windows certificate store.
+- The test lab is Samba, not Windows Server: group policy, several domain controllers and
+  Windows' own LDAP limits cannot be tested with it
+  ([ADR 0005](docs/adr/0005-active-directory-tested-against-samba.md)).
 
 | Next | What |
 | --- | --- |
-| Lab | A disposable Samba domain with planted problems, for the integration tests |
 | Active Directory | Accounts, groups and delegation |
 | Reports | HTML, CSV, JSON, and the difference between two runs |
 | At scale | Many computers in parallel, with a limit and a timeout |

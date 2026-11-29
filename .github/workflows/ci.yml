@@ -35,9 +35,42 @@ jobs:
         run: $PSVersionTable | Format-Table -AutoSize | Out-String | Write-Output
 
       # Bootstrap installs the tools pinned in build/requirements.psd1; HelpCheck fails if the
-      # built help differs from what is committed.
+      # built help differs from what is committed. On Linux, LabUp starts the test lab (a Samba
+      # domain controller in Docker) for the tests tagged Lab. Windows runners cannot run Linux
+      # containers, so there those tests are left out with -NoLab.
       - name: Build and check
-        run: ./build.ps1 -Task Bootstrap, Lint, Test, HelpCheck
+        run: |
+          if ($IsLinux) {
+            ./build.ps1 -Task Bootstrap, Lint, LabUp, Test, HelpCheck
+          } else {
+            ./build.ps1 -Task Bootstrap, Lint, Test, HelpCheck -NoLab
+          }
+
+      # What the test lab holds, read over LDAPS by the module's own helpers as the reader
+      # account: real output from a real directory server, to read in the log.
+      - name: Show what the test lab holds
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: |
+          $lab = Get-Content ./out/lab/lab.json -Raw | ConvertFrom-Json
+          $password = [System.Net.NetworkCredential]::new('', $lab.readerPassword).SecurePassword
+          $reader = [pscredential]::new($lab.readerUser, $password)
+          Import-Module ./src/WinOpsAudit/WinOpsAudit.psd1
+          & (Get-Module WinOpsAudit) {
+            param($lab, $reader)
+            $connection = Connect-LdapDirectory -Server $lab.server -Port $lab.ldapsPort -Credential $reader -TrustedCertificateDirectory ./out/lab/ca
+            $property = 'sAMAccountName', 'userAccountControl', 'lastLogonTimestamp', 'primaryGroupID', 'member'
+            @(
+              Search-LdapDirectory -Connection $connection -SearchBase "OU=Lab,$($lab.baseDn)" -Filter '(|(objectClass=user)(objectClass=group))' -Property $property
+              Search-LdapDirectory -Connection $connection -SearchBase $lab.baseDn -Filter '(|(sAMAccountName=Domain Admins)(sAMAccountName=DC1$))' -Property $property
+            ) |
+              Select-Object @{ n = 'Account'; e = { $_.sAMAccountName[0] } },
+                @{ n = 'UAC'; e = { if ($_.userAccountControl) { '0x{0:X}' -f [int]$_.userAccountControl[0] } } },
+                @{ n = 'LastLogon'; e = { if ($_.lastLogonTimestamp) { [datetime]::FromFileTimeUtc([long]$_.lastLogonTimestamp[0]).ToString('yyyy-MM-dd') } } },
+                @{ n = 'PrimaryGroup'; e = { $_.primaryGroupID[0] } },
+                @{ n = 'Members'; e = { ($_.member | ForEach-Object { ($_ -split ',')[0] -replace '^CN=' }) -join ', ' } } |
+              Sort-Object Account | Format-Table -AutoSize | Out-String -Width 200 | Write-Output
+            $connection.Dispose()
+          } $lab $reader
 
       # The inventory of the runner itself: real output from a real Windows, to read in the log.
       # Also when a test fails, to see what the system really gave.

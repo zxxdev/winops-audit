@@ -54,6 +54,13 @@ Describe 'The module' {
         # Native Windows calls declared in C# (Add-Type) are checked by name: only these may appear.
         $allowedNativeCalls = @('LookupAccountSid')
 
+        # LDAP: the module only sends searches. Requests are sent in one place only
+        # (Search-LdapDirectory), and no request that changes the directory may appear anywhere,
+        # written as a type or given to New-Object as text. ExtendedRequest is in the list because
+        # it can change a password.
+        $writingLdapRequests = 'AddRequest', 'ModifyRequest', 'DeleteRequest', 'ModifyDNRequest', 'ExtendedRequest'
+        $ldapSender = 'Search-LdapDirectory.ps1'
+
         $files = @(Get-ChildItem -Path (Join-Path $PSScriptRoot '../src') -Recurse -Include '*.ps1', '*.psm1')
         $files.Count | Should -BeGreaterThan 10 -Because 'the test must read the code of the module'
         $found = foreach ($file in $files) {
@@ -70,12 +77,32 @@ Describe 'The module' {
                 if ($name -and ($name -split '-')[0] -in $writingVerbs -and $name -notin $harmless) {
                     "$($file.Name): $name"
                 }
+                if ($name -eq 'New-Object') {
+                    foreach ($element in $command.CommandElements | Select-Object -Skip 1) {
+                        if ($element -is [System.Management.Automation.Language.StringConstantExpressionAst] -and
+                            ($element.Value -split '\.')[-1] -in $writingLdapRequests) {
+                            "$($file.Name): New-Object $($element.Value)"
+                        }
+                    }
+                }
             }
             $calls = $tree.FindAll({ param($node) $node -is [System.Management.Automation.Language.InvokeMemberExpressionAst] }, $true)
             foreach ($call in $calls) {
                 if ($call.Member -is [System.Management.Automation.Language.StringConstantExpressionAst] -and
                     $call.Member.Value -in $writingMethods) {
                     "$($file.Name): .$($call.Member.Value)()"
+                }
+                if ($call.Member -is [System.Management.Automation.Language.StringConstantExpressionAst] -and
+                    $call.Member.Value -in 'SendRequest', 'BeginSendRequest' -and $file.Name -ne $ldapSender) {
+                    "$($file.Name): .$($call.Member.Value)() outside $ldapSender"
+                }
+            }
+            $types = $tree.FindAll({ param($node) $node -is [System.Management.Automation.Language.TypeExpressionAst] -or
+                    $node -is [System.Management.Automation.Language.TypeConstraintAst] }, $true)
+            foreach ($type in $types) {
+                $typeName = ($type.TypeName.FullName -split '\.')[-1]
+                if ($typeName -in $writingLdapRequests) {
+                    "$($file.Name): [$($type.TypeName.FullName)]"
                 }
             }
         }

@@ -6,19 +6,32 @@ Builds and checks WinOpsAudit: the same steps locally and in CI.
 Tasks, run in the order given:
   Bootstrap  Installs the tools pinned in build/requirements.psd1 (current user only).
   Lint       PSScriptAnalyzer over the module, the tests and this script. Any finding fails.
+  LabUp      Builds and starts the test lab (lab/): a Samba domain controller in a Docker
+             container, made new every time. Needs Docker with Linux containers.
+  LabDown    Stops and removes the test lab.
   Test       Pester, with test results (JUnit) and code coverage (JaCoCo) in ./out.
-             Fails below the coverage target.
+             Fails below the coverage target. The tests tagged Lab need the test lab running;
+             -NoLab leaves them out.
   Help       Writes the command reference in docs/commands from the comment-based help.
   HelpCheck  Like Help, then fails if docs/commands differs from what is committed.
-  All        Bootstrap, Lint, Test and HelpCheck.
+  All        Bootstrap, Lint, LabUp, Test and HelpCheck (without LabUp with -NoLab).
+
+.PARAMETER NoLab
+Leaves out the tests tagged Lab, and LabUp from All. For a computer without Linux containers,
+such as the Windows runners of GitHub.
 
 .EXAMPLE
 ./build.ps1 -Task Lint, Test
+
+.EXAMPLE
+./build.ps1 -Task Test -NoLab
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('Bootstrap', 'Lint', 'Test', 'Help', 'HelpCheck', 'All')]
-    [string[]] $Task = 'All'
+    [ValidateSet('Bootstrap', 'Lint', 'LabUp', 'LabDown', 'Test', 'Help', 'HelpCheck', 'All')]
+    [string[]] $Task = 'All',
+
+    [switch] $NoLab
 )
 
 $ErrorActionPreference = 'Stop'
@@ -28,6 +41,14 @@ $root = $PSScriptRoot
 $manifest = Join-Path $root 'src/WinOpsAudit/WinOpsAudit.psd1'
 $out = Join-Path $root 'out'
 $coverageTarget = 80
+
+# The test lab: one container, reachable only from this computer (127.0.0.1). The ports are high
+# ones, so they do not clash with a directory already running here.
+$labImage = 'winopsaudit-lab:local'
+$labContainer = 'winopsaudit-lab'
+$labLdapsPort = 6636
+$labLdapPort = 6389
+$labTimeoutSeconds = 180
 
 function Import-Tool {
     param([Parameter(Mandatory)] [string] $Name)
@@ -61,6 +82,67 @@ function Invoke-Lint {
     Write-Information 'PSScriptAnalyzer: no findings.' -InformationAction Continue
 }
 
+function Invoke-Docker {
+    # Runs docker with the arguments given and stops the build if it fails.
+    param([Parameter(Mandatory)] [string[]] $Arguments)
+    & docker @Arguments
+    if ($LASTEXITCODE -ne 0) {
+        throw "docker $($Arguments[0]) failed with exit code $LASTEXITCODE."
+    }
+}
+
+function Invoke-LabUp {
+    if (-not (Get-Command -Name docker -CommandType Application -ErrorAction Ignore)) {
+        throw 'The test lab needs Docker, with Linux containers. Without it, run the tests with -NoLab.'
+    }
+    $clock = [System.Diagnostics.Stopwatch]::StartNew()
+    Invoke-Docker -Arguments @('build', '--quiet', '--tag', $labImage, (Join-Path $root 'lab')) | Out-Null
+
+    # Always a new container, never the one from before: whatever an earlier run left is gone.
+    Invoke-LabDown
+    Invoke-Docker -Arguments @(
+        'run', '--detach', '--name', $labContainer, '--hostname', 'dc1',
+        '--publish', "127.0.0.1:${labLdapsPort}:636", '--publish', "127.0.0.1:${labLdapPort}:389",
+        '--security-opt', 'no-new-privileges', $labImage) | Out-Null
+
+    # The container leaves /export/ready when LDAPS answers (lab/start.sh). A container that
+    # stops, or takes too long, fails the build with its log.
+    while ($true) {
+        docker exec $labContainer test -f /export/ready 2>$null
+        if ($LASTEXITCODE -eq 0) {
+            break
+        }
+        $running = docker inspect --format '{{.State.Running}}' $labContainer 2>$null
+        if ($running -ne 'true' -or $clock.Elapsed.TotalSeconds -gt $labTimeoutSeconds) {
+            docker logs --tail 60 $labContainer 2>&1 | Write-Output
+            throw "The test lab did not start within $labTimeoutSeconds seconds (its log is above)."
+        }
+        Start-Sleep -Seconds 1
+    }
+
+    # What the tests need: the lab CA and the reader account, plus where to connect. out/ is
+    # ignored by Git, and the password is new on every start.
+    $lab = Join-Path $out 'lab'
+    Remove-Item -LiteralPath $lab -Recurse -Force -ErrorAction Ignore
+    New-Item -ItemType Directory -Path $lab -Force | Out-Null
+    Invoke-Docker -Arguments @('cp', "${labContainer}:/export/.", $lab)
+    $file = Join-Path $lab 'lab.json'
+    $info = Get-Content -LiteralPath $file -Raw | ConvertFrom-Json -AsHashtable
+    # 127.0.0.1 and not localhost: the LDAP library of Linux swaps "localhost" for the name of the
+    # computer before it checks the certificate, and that name is not in it.
+    $info.server = '127.0.0.1'
+    $info.ldapsPort = $labLdapsPort
+    $info.ldapPort = $labLdapPort
+    $info | ConvertTo-Json | Set-Content -LiteralPath $file
+    $message = 'Test lab ready in {0:N0} s: LDAPS on 127.0.0.1:{1}, run {2}.' -f $clock.Elapsed.TotalSeconds, $labLdapsPort, $info.runId
+    Write-Information $message -InformationAction Continue
+}
+
+function Invoke-LabDown {
+    # Nothing to remove is fine: docker rm fails then, and that is ignored.
+    docker rm --force $labContainer 2>$null | Out-Null
+}
+
 function Invoke-Test {
     Import-Tool Pester
     New-Item -ItemType Directory -Path $out -Force | Out-Null
@@ -68,6 +150,9 @@ function Invoke-Test {
     $config.Run.Path = Join-Path $root 'tests'
     $config.Run.Throw = $true
     $config.Run.PassThru = $true
+    if ($NoLab) {
+        $config.Filter.ExcludeTag = 'Lab'
+    }
     $config.Output.Verbosity = 'Detailed'
     $config.TestResult.Enabled = $true
     $config.TestResult.OutputFormat = 'JUnitXml'
@@ -130,7 +215,13 @@ function Invoke-HelpCheck {
     }
 }
 
-$steps = if ($Task -contains 'All') { 'Bootstrap', 'Lint', 'Test', 'HelpCheck' } else { $Task }
+$steps = if ($Task -notcontains 'All') {
+    $Task
+} elseif ($NoLab) {
+    'Bootstrap', 'Lint', 'Test', 'HelpCheck'
+} else {
+    'Bootstrap', 'Lint', 'LabUp', 'Test', 'HelpCheck'
+}
 foreach ($step in $steps) {
     Write-Information "== $step" -InformationAction Continue
     & "Invoke-$step"
