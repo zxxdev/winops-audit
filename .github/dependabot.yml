@@ -14,3 +14,14 @@ updates:
       actions:
         patterns:
           - "*"
+
+  # The base image of the test lab (lab/Dockerfile), pinned by digest. Debian names its images by
+  # date (trixie-20261104-slim); if Dependabot does not propose a newer date, it is raised by hand,
+  # with an image at least 7 days old.
+  - package-ecosystem: docker
+    directory: /lab
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
