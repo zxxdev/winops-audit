@@ -54,6 +54,9 @@ Describe 'The module' {
         # Native Windows calls declared in C# (Add-Type) are checked by name: only these may appear.
         $allowedNativeCalls = @('LookupAccountSid')
 
+        # LDAP requests that change the directory: the module only sends searches (SearchRequest).
+        $writingLdapRequests = 'AddRequest', 'ModifyRequest', 'DeleteRequest', 'ModifyDNRequest'
+
         $files = @(Get-ChildItem -Path (Join-Path $PSScriptRoot '../src') -Recurse -Include '*.ps1', '*.psm1')
         $files.Count | Should -BeGreaterThan 10 -Because 'the test must read the code of the module'
         $found = foreach ($file in $files) {
@@ -76,6 +79,14 @@ Describe 'The module' {
                 if ($call.Member -is [System.Management.Automation.Language.StringConstantExpressionAst] -and
                     $call.Member.Value -in $writingMethods) {
                     "$($file.Name): .$($call.Member.Value)()"
+                }
+            }
+            $types = $tree.FindAll({ param($node) $node -is [System.Management.Automation.Language.TypeExpressionAst] -or
+                    $node -is [System.Management.Automation.Language.TypeConstraintAst] }, $true)
+            foreach ($type in $types) {
+                $typeName = ($type.TypeName.FullName -split '\.')[-1]
+                if ($typeName -in $writingLdapRequests) {
+                    "$($file.Name): [$($type.TypeName.FullName)]"
                 }
             }
         }
