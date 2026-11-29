@@ -87,11 +87,13 @@ print(json.dumps({
 }, indent=2))
 EOF
 
-# Ready when LDAPS answers. The check runs beside Samba, which takes the place of this script
+# Ready when LDAPS answers: a full TLS handshake, with the certificate checked against the lab
+# CA, not just an open port. The check runs beside Samba, which takes the place of this script
 # so that it receives the stop signal of the container itself.
 (
     for _ in $(seq 1 120); do
-        if (exec 3<>/dev/tcp/127.0.0.1/636) 2>/dev/null; then
+        if openssl s_client -connect 127.0.0.1:636 -CAfile "$tls/ca.pem" -verify_return_error \
+            -verify_hostname "$host.${realm,,}" </dev/null >/dev/null 2>&1; then
             touch "$export_dir/ready"
             echo "lab: ready, run $run_id"
             exit 0

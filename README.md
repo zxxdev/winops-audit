@@ -248,7 +248,7 @@ The Active Directory rules are tested against a real directory server, never a c
 purpose. One command starts it (it needs Docker with Linux containers):
 
 ```powershell
-./build.ps1 -Task LabUp     # about 15 seconds; LDAPS on 127.0.0.1:6636
+./build.ps1 -Task LabUp     # LDAPS on 127.0.0.1:6636; says how long it took
 ./build.ps1 -Task Test      # the tests tagged Lab read it as a normal user
 ./build.ps1 -Task LabDown
 ```
@@ -279,7 +279,7 @@ several domain controllers, Windows' own LDAP limits) is listed in
 | [Installed software from the registry](docs/adr/0002-software-from-the-registry.md) | `Win32_Product` is slow and makes Windows check, and sometimes repair, every MSI installation. |
 | [Certificate chain judged by what the server sends](docs/adr/0003-chain-judged-by-what-the-server-sends.md) | A computer that already has the intermediate connects anyway; asking it whether the chain is valid would hide the problem. |
 | [Folder permissions judged by SID, where they were set](docs/adr/0004-folder-permissions-judged-by-sid.md) | Names change with the language of Windows; a permission inherited by a thousand folders is fixed in one place. |
-| [Active Directory tested against Samba](docs/adr/0005-active-directory-tested-against-samba.md) | A real directory server in CI, in 15 seconds and without licences; what it cannot show is written down. |
+| [Active Directory tested against Samba](docs/adr/0005-active-directory-tested-against-samba.md) | A real directory server in CI, from one command and without licences; what it cannot show is written down. |
 | Active Directory over LDAP, not the `ActiveDirectory` module | The module only exists on Windows and needs a web service Samba does not have; LDAP works on both. |
 | Objects out, formatting last | Results can be filtered, exported and compared; the tables come from a format file, not from the cmdlets. |
 | PowerShell 7 only | Runs on Windows and Linux, so the logic is tested on both; Windows PowerShell 5.1 no longer evolves. |

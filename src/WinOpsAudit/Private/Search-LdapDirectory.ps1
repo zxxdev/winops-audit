@@ -62,7 +62,9 @@ function Search-LdapDirectory {
         $control = $response.Controls |
             Where-Object { $_ -is [System.DirectoryServices.Protocols.PageResultResponseControl] } |
             Select-Object -First 1
-        $cookie = if ($control) { $control.Cookie }
+        # The ternary keeps the cookie a byte array; an if would unroll it, and a one-byte cookie
+        # of 0x00 would then look like "no more pages".
+        $cookie = $control ? $control.Cookie : $null
         $paging.Cookie = $cookie
-    } while ($cookie -and $cookie.Length -gt 0)
+    } while ($null -ne $cookie -and $cookie.Length -gt 0)
 }

@@ -27,8 +27,8 @@ Constraints:
 2. **Mocks only.** Fast and everywhere, but they test the code against what we think a directory
    returns, which is exactly what is in doubt: paging, matching rules, primary groups.
 3. **Samba as a domain controller in a container.** Samba speaks the same LDAP and holds the same
-   schema and attributes. It starts in about 15 seconds, uses about 200 MB and runs in CI. It is not
-   Windows, and the differences have to be written down.
+   schema and attributes. It starts from one command (LabUp prints how long it took) and runs in
+   CI. It is not Windows, and the differences have to be written down.
 
 ## Decision
 
