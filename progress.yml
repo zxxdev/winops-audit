@@ -34,6 +34,7 @@ areas:
         tests: ["Get-WinOpsAuditFolderPermission*"]
       - id: get-winopsauditaccount
         title: Active Directory accounts and groups
+        tests: ["Get-WinOpsAuditAccount*"]
       - id: export-winopsauditreport
         title: Reports (HTML, CSV, JSON)
       - id: compare-winopsauditreport
@@ -51,10 +52,10 @@ areas:
       - { id: ACL-001, title: "Inheritance broken on a folder", tests: ["*(ACL-001)*"] }
       - { id: ACL-002, title: "Permission granted to a user instead of a group", tests: ["*(ACL-002)*"] }
       - { id: ACL-003, title: "Full control granted where modify would do", tests: ["*(ACL-003)*"] }
-      - { id: AD-001, title: "Account not used for a long time" }
-      - { id: AD-002, title: "Password set never to expire on a person's account" }
-      - { id: AD-003, title: "Member of a privileged group, nested groups included" }
-      - { id: AD-004, title: "Trusted for unconstrained delegation" }
+      - { id: AD-001, title: "Account not used for a long time", tests: ["*(AD-001)*"] }
+      - { id: AD-002, title: "Password set never to expire on a person's account", tests: ["*(AD-002)*"] }
+      - { id: AD-003, title: "Member of a privileged group, nested groups included", tests: ["*(AD-003)*"] }
+      - { id: AD-004, title: "Trusted for unconstrained delegation", tests: ["*(AD-004)*"] }
 
   # The test lab runs on Linux only (Windows runners cannot run Linux containers): its evidence is
   # the test report of the Linux job.
@@ -71,3 +72,6 @@ areas:
       - id: lab-seeded
         title: Every object in the directory as the manifest says
         tests: ["The test lab.Seeded objects.*"]
+      - id: lab-audit
+        title: The audit finds what was sown, and nothing else
+        tests: ["The test lab.Audit.*"]

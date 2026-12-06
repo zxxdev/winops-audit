@@ -11,6 +11,7 @@
 
     # Only read-only verbs: the tests fail if a Set-, Remove- or similar cmdlet is ever exported.
     FunctionsToExport    = @(
+        'Get-WinOpsAuditAccount'
         'Get-WinOpsAuditCertificate'
         'Get-WinOpsAuditFolderPermission'
         'Get-WinOpsAuditInventory'
