@@ -220,6 +220,7 @@ Describe 'Active Directory rules' {
         It 'follows the threshold it is given (AD-001)' {
             Get-Inactive -Account (New-TestEntry -Name 'oscar.old' -LastLogonDaysAgo 120) -Days 180 | Should -BeNullOrEmpty
             @(Get-Inactive -Account (New-TestEntry -Name 'anna.recent' -LastLogonDaysAgo 30) -Days 20).Count | Should -Be 1
+            (Get-Inactive -Account (New-TestEntry -Name 'anna.recent' -LastLogonDaysAgo 1) -Days 1).Detail | Should -Match '^Not used for 1 day: '
         }
 
         It 'flags an account that never signed in and was created a year ago, as never used (AD-001)' {
@@ -282,6 +283,13 @@ Describe 'Active Directory rules' {
             $findings[0].Evidence.PasswordLastSet | Should -Be $now.AddDays(-400)
             $findings[0].Evidence.PasswordAgeDays | Should -Be 400
             $findings[0].Detail | Should -Match "taken for a person's\. It was last set 400 days ago, on 2025-10-27\.$"
+        }
+
+        It 'says today, and 1 day, in plain words (AD-002)' {
+            $today = Get-NeverExpiring -Account (New-TestEntry -Name 'pat.new' -Flags ($uac.Normal -bor $uac.NeverExpires) -PwdLastSetDaysAgo 0)
+            $today.Detail | Should -Match 'It was last set today, on 2026-12-01\.$'
+            $yesterday = Get-NeverExpiring -Account (New-TestEntry -Name 'pat.new' -Flags ($uac.Normal -bor $uac.NeverExpires) -PwdLastSetDaysAgo 1)
+            $yesterday.Detail | Should -Match 'It was last set 1 day ago, on 2026-11-30\.$'
         }
 
         It 'does not flag the same flag on an account with a service principal name (AD-002)' {

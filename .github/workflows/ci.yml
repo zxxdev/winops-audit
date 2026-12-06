@@ -72,6 +72,21 @@ jobs:
             $connection.Dispose()
           } $lab $reader
 
+      # The Active Directory audit of the test lab, with the public cmdlet and the reader account:
+      # what the README shows.
+      - name: Show the Active Directory audit of the test lab
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: |
+          $lab = Get-Content ./out/lab/lab.json -Raw | ConvertFrom-Json
+          $password = [System.Net.NetworkCredential]::new('', $lab.readerPassword).SecurePassword
+          $reader = [pscredential]::new($lab.readerUser, $password)
+          Import-Module ./src/WinOpsAudit/WinOpsAudit.psd1
+          $audit = @{ Server = $lab.server; Port = $lab.ldapsPort; Credential = $reader; TrustedCertificateDirectory = './out/lab/ca' }
+          Get-WinOpsAuditAccount @audit | Format-Table -Wrap | Out-String -Width 160 | Write-Output
+          Get-WinOpsAuditAccount @audit -Rule AD-003 |
+            Format-Table Identity, @{ n = 'Group'; e = { $_.Evidence.Group } }, @{ n = 'Via'; e = { $_.Evidence.Via } }, @{ n = 'Path'; e = { $_.Evidence.Path } } |
+            Out-String -Width 160 | Write-Output
+
       # The inventory of the runner itself: real output from a real Windows, to read in the log.
       # Also when a test fails, to see what the system really gave.
       - name: Show the inventory of this runner

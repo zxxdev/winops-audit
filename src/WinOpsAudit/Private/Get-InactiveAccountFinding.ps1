@@ -55,14 +55,14 @@ function Get-InactiveAccountFinding {
                 continue
             }
             $days = [int][math]::Floor(($nowUtc - $lastLogon).TotalDays)
-            $detail = "Not used for $days days: the last sign-in the domain recorded (lastLogonTimestamp) was on $($lastLogon.ToString('yyyy-MM-dd')), and that date can be up to 14 days behind."
+            $detail = "Not used for $(Format-DayCount $days): the last sign-in the domain recorded (lastLogonTimestamp) was on $($lastLogon.ToString('yyyy-MM-dd')), and that date can be up to 14 days behind."
         } else {
             if ($created -and $created -gt $cutoff) {
                 continue
             }
             $days = if ($created) { [int][math]::Floor(($nowUtc - $created).TotalDays) }
             $detail = if ($created) {
-                "Never signed in, and created $days days ago, on $($created.ToString('yyyy-MM-dd'))."
+                "Never signed in, and created $(Format-DayCount $days) ago, on $($created.ToString('yyyy-MM-dd'))."
             } else {
                 'Never signed in, and when it was created cannot be read.'
             }

@@ -47,7 +47,8 @@ function Get-PasswordNeverExpiresFinding {
         # pwdLastSet is 0 when the password must be changed at the next sign-in.
         $passwordLastSet = ConvertFrom-FileTime @($entry.pwdLastSet)[0]
         $age = if ($passwordLastSet) { [int][math]::Floor(($nowUtc - $passwordLastSet).TotalDays) }
-        $when = if ($passwordLastSet) { " It was last set $age days ago, on $($passwordLastSet.ToString('yyyy-MM-dd'))." } else { '' }
+        $ago = if ($age -eq 0) { 'today' } else { "$(Format-DayCount $age) ago" }
+        $when = if ($passwordLastSet) { " It was last set $ago, on $($passwordLastSet.ToString('yyyy-MM-dd'))." } else { '' }
 
         [pscustomobject]@{
             Rule     = 'AD-002'
