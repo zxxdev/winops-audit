@@ -16,7 +16,11 @@ function Search-LdapDirectory {
     Each entry becomes an object with DistinguishedName and one property per attribute asked
     for, in that order. A value is always an array of strings, empty when the entry does not have
     the attribute, so the caller never has to tell one value from many or a missing attribute
-    from an empty one. Text attributes only: binary ones, such as objectSid, are for later.
+    from an empty one. Attributes that hold a SID (objectSid, sIDHistory) come from the server as
+    bytes; they are returned as text, S-1-5-21-.... Other binary attributes are not supported.
+
+    An empty -SearchBase with -Scope Base reads the root of the server (RootDSE), which says
+    which domain it holds (defaultNamingContext).
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
@@ -25,6 +29,7 @@ function Search-LdapDirectory {
         [System.DirectoryServices.Protocols.LdapConnection] $Connection,
 
         [Parameter(Mandatory)]
+        [AllowEmptyString()]
         [string] $SearchBase,
 
         [Parameter(Mandatory)]
@@ -41,6 +46,7 @@ function Search-LdapDirectory {
         [int] $PageSize = 500
     )
 
+    $sidAttributes = 'objectSid', 'sIDHistory'
     $request = [System.DirectoryServices.Protocols.SearchRequest]::new(
         $SearchBase, $Filter, [System.DirectoryServices.Protocols.SearchScope]$Scope, $Property)
     $paging = [System.DirectoryServices.Protocols.PageResultRequestControl]::new($PageSize)
@@ -55,7 +61,14 @@ function Search-LdapDirectory {
             $object = [ordered]@{ DistinguishedName = $entry.DistinguishedName }
             foreach ($name in $Property) {
                 $values = $entry.Attributes[$name]
-                $object[$name] = [string[]]@(if ($values) { $values.GetValues([string]) })
+                $object[$name] = [string[]]@(
+                    if ($values -and $name -in $sidAttributes) {
+                        foreach ($bytes in $values.GetValues([byte[]])) {
+                            ConvertFrom-BinarySid -Bytes $bytes
+                        }
+                    } elseif ($values) {
+                        $values.GetValues([string])
+                    })
             }
             [pscustomobject]$object
         }
