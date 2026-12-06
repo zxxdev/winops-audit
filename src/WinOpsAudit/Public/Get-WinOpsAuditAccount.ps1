@@ -75,9 +75,7 @@ function Get-WinOpsAuditAccount {
 
         foreach ($id in 'AD-001', 'AD-002', 'AD-003', 'AD-004' | Where-Object { $_ -in $Rule }) {
             try {
-                # @(): with no findings, an empty list. Without it the variable would be $null,
-                # and $null sent down a pipeline is one object, which would become a finding.
-                $findings = @(switch ($id) {
+                $findings = switch ($id) {
                     'AD-001' {
                         $cutoff = $now.ToUniversalTime().AddDays(-$InactiveDays).ToFileTimeUtc()
                         $filter = "(&$person$enabled(|(!(lastLogonTimestamp=*))(lastLogonTimestamp<=$cutoff)))"
@@ -112,7 +110,7 @@ function Get-WinOpsAuditAccount {
                         $accounts = @(Search-LdapDirectory @search -Filter $filter -Property $accountProperties)
                         Get-DelegationFinding -Account $accounts -IncludeDisabled:$IncludeDisabled
                     }
-                })
+                }
             } catch {
                 # One rule that cannot be checked does not stop the others, and says so: "could
                 # not check" must never look like "no findings".
@@ -122,7 +120,9 @@ function Get-WinOpsAuditAccount {
             }
 
             # By account name; for AD-003, in the order of the privileged groups within each.
-            foreach ($finding in $findings | Sort-Object -Stable -Property { $_.Account.Name }) {
+            # Where-Object drops what a rule with no findings leaves: $null, which sent down a
+            # pipeline is one object and would become an empty finding.
+            foreach ($finding in $findings | Where-Object { $_ } | Sort-Object -Stable -Property { $_.Account.Name }) {
                 [pscustomobject]@{
                     PSTypeName        = 'WinOpsAudit.AccountFinding'
                     Domain            = $domainName

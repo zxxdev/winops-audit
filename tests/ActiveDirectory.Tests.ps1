@@ -42,7 +42,7 @@ BeforeAll {
             [object] $LastLogonDaysAgo,
             [object] $CreatedDaysAgo = 1000,
             [string[]] $ServicePrincipalName = @(),
-            [object] $PasswordSetDaysAgo,
+            [object] $PwdLastSetDaysAgo,
             [long] $PrimaryGroupId = 513
         )
         $classes = switch ($Kind) {
@@ -61,7 +61,7 @@ BeforeAll {
             lastLogonTimestamp   = [string[]]@(if ($null -ne $LastLogonDaysAgo) { "$($now.AddDays(-$LastLogonDaysAgo).ToFileTimeUtc())" })
             whenCreated          = [string[]]@(if ($null -ne $CreatedDaysAgo) { $now.AddDays(-$CreatedDaysAgo).ToString("yyyyMMddHHmmss'.0Z'", [cultureinfo]::InvariantCulture) })
             servicePrincipalName = [string[]]$ServicePrincipalName
-            pwdLastSet           = [string[]]@(if ($null -ne $PasswordSetDaysAgo) { "$($now.AddDays(-$PasswordSetDaysAgo).ToFileTimeUtc())" } elseif ($isAccount) { '0' })
+            pwdLastSet           = [string[]]@(if ($null -ne $PwdLastSetDaysAgo) { "$($now.AddDays(-$PwdLastSetDaysAgo).ToFileTimeUtc())" } elseif ($isAccount) { '0' })
             primaryGroupID       = [string[]]@(if ($isAccount) { "$PrimaryGroupId" })
         }
     }
@@ -78,14 +78,16 @@ BeforeAll {
     function Get-MemberFinding {
         param([object[]] $Privileged, [hashtable] $Members, [switch] $IncludeDisabled)
         $calls = [ref] 0
+        # The closure keeps its own copy of the variables it uses.
+        $lookup = $Members
         $getMember = {
             param($Group)
             $calls.Value++
             if ($calls.Value -gt 50) {
                 throw 'The walk does not end.'
             }
-            if ($Members.ContainsKey($Group.Name)) {
-                $Members[$Group.Name]
+            if ($lookup.ContainsKey($Group.Name)) {
+                $lookup[$Group.Name]
             }
         }.GetNewClosure()
         Invoke-Private Get-PrivilegedMemberFinding @{ PrivilegedGroup = $Privileged; GetMember = $getMember; IncludeDisabled = [bool]$IncludeDisabled }
@@ -272,7 +274,7 @@ Describe 'Active Directory rules' {
         }
 
         It 'flags a password that never expires on an account with no service principal name (AD-002)' {
-            $findings = Get-NeverExpiring -Account (New-TestEntry -Name 'pat.forever' -Flags ($uac.Normal -bor $uac.NeverExpires) -PasswordSetDaysAgo 400)
+            $findings = Get-NeverExpiring -Account (New-TestEntry -Name 'pat.forever' -Flags ($uac.Normal -bor $uac.NeverExpires) -PwdLastSetDaysAgo 400)
             $findings.Count | Should -Be 1
             $findings[0].Rule | Should -Be 'AD-002'
             $findings[0].Evidence.UserAccountControl | Should -Be ($uac.Normal -bor $uac.NeverExpires)
@@ -455,7 +457,7 @@ Describe 'Get-WinOpsAuditAccount' {
         $domainHead = [pscustomobject]@{ DistinguishedName = 'DC=contoso,DC=test'; objectSid = [string[]]@($domain) }
         $directory = @{
             Unused       = New-TestEntry -Name 'oscar.old' -LastLogonDaysAgo 400
-            NeverExpires = New-TestEntry -Name 'pat.forever' -Flags ($uac.Normal -bor $uac.NeverExpires) -PasswordSetDaysAgo 30
+            NeverExpires = New-TestEntry -Name 'pat.forever' -Flags ($uac.Normal -bor $uac.NeverExpires) -PwdLastSetDaysAgo 30
             DomainAdmins = $group.DomainAdmins
             Admin        = New-TestEntry -Name 'Administrator' -Rid 500 -Ou 'CN=Users' -LastLogonDaysAgo 1
             Delegation   = New-TestEntry -Name 'app01$' -Kind Computer -Flags ($uac.Workstation -bor $uac.Delegation) -Ou 'OU=Servers,OU=Lab'
