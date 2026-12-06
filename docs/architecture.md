@@ -172,7 +172,9 @@ flowchart LR
   stops loops. The search is passed to the walk as a script block, so the tests give it prepared
   groups instead.
 - **A rule that fails** writes an error that names it, and the others are still checked; a
-  connection that fails stops the command. Against the lab, the whole audit must find exactly what
+  connection that fails, or a server that does not say which domain it holds, stops the command.
+  Empty is never taken for clean: AD-003 fails if a privileged group that every domain has cannot
+  be read. Against the lab, the whole audit must find exactly what
   `seed.json` expects, and nothing else.
 
 ## The build

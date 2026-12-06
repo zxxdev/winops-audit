@@ -63,6 +63,15 @@ function Get-WinOpsAuditAccount {
         $domainDn = @($root.defaultNamingContext)[0]
         $domainHead = Search-LdapDirectory -Connection $connection -SearchBase $domainDn -Scope Base -Filter '(objectClass=*)' -Property objectSid
         $domainSid = @($domainHead.objectSid)[0]
+        if (-not $domainDn -or -not $domainSid) {
+            # Without the domain every search below would come back empty, and that must never
+            # look like "no findings".
+            $exception = [System.InvalidOperationException]::new(
+                "Cannot read the domain on ${Server}: it did not give the name and SID of a domain. Is it an Active Directory domain controller?")
+            $record = [System.Management.Automation.ErrorRecord]::new(
+                $exception, 'DomainUnreadable', [System.Management.Automation.ErrorCategory]::ReadError, $Server)
+            $PSCmdlet.ThrowTerminatingError($record)
+        }
         $domainName = (@($domainDn -split ',' | Where-Object { $_ -match '^DC=' }) -replace '^DC=') -join '.'
         $now = Get-CurrentTime
 
@@ -93,8 +102,21 @@ function Get-WinOpsAuditAccount {
                         }
                         $anySid = -join ($sids | ForEach-Object { "(objectSid=$(ConvertTo-LdapFilterValue -Sid $_))" })
                         $found = @(Search-LdapDirectory @search -Filter "(&(objectClass=group)(|$anySid))" -Property sAMAccountName, objectSid)
+                        # A group every domain has, and not found: the account cannot read it, or
+                        # the server is not a domain controller. Say so: no group is not no members.
+                        $foundSids = @($found | ForEach-Object { @($_.objectSid)[0] })
+                        $missing = @(for ($i = 0; $i -lt $sids.Count; $i++) {
+                                $group = $data.PrivilegedGroups[$i]
+                                if (-not $group.RootDomainOnly -and $sids[$i] -notin $foundSids) { $group.Name }
+                            })
+                        if ($missing) {
+                            throw "the privileged groups $($missing -join ', ') cannot be read, and every domain has them."
+                        }
                         # In the order of the data file, whatever order the server answered in.
                         $groups = @($found | Sort-Object -Property { [array]::IndexOf([string[]]$sids, @($_.objectSid)[0]) })
+                        # $search and $accountProperties are read from here when the walk calls this
+                        # block (PowerShell looks them up through the callers). GetNewClosure would
+                        # bind it outside the module, where Search-LdapDirectory cannot be seen.
                         $getMember = {
                             param($Group)
                             $filter = "(memberOf=$(ConvertTo-LdapFilterValue -Text $Group.DistinguishedName))"

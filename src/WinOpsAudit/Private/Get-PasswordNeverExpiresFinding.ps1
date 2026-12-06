@@ -17,6 +17,7 @@ function Get-PasswordNeverExpiresFinding {
       why it was taken for a person's, and the reader decides.
     - The flag and an SPN: taken for a service account, not reported.
     - Disabled accounts are left out unless -IncludeDisabled; Guest and krbtgt never count.
+    - Only user accounts: a computer account is left out even if one is passed in.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
@@ -38,7 +39,7 @@ function Get-PasswordNeverExpiresFinding {
 
     foreach ($entry in $Account) {
         $info = ConvertFrom-DirectoryEntry -Entry $entry
-        if ((-not $info.Enabled -and -not $IncludeDisabled) -or $info.Rid -in $data.BuiltInAccountRids) {
+        if ($info.ObjectClass -ne 'User' -or (-not $info.Enabled -and -not $IncludeDisabled) -or $info.Rid -in $data.BuiltInAccountRids) {
             continue
         }
         if (-not ($info.Flags -band $neverExpires) -or @($entry.servicePrincipalName).Count -gt 0) {

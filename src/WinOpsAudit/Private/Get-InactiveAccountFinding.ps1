@@ -19,6 +19,7 @@ function Get-InactiveAccountFinding {
       cannot be read, it is reported: an audit should not stay quiet about what it cannot tell.
     - Disabled accounts are left out unless -IncludeDisabled: they cannot sign in.
     - Guest and krbtgt are never reported, found by their relative identifier, not by name.
+    - Only user accounts: a computer account is left out even if one is passed in.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
@@ -44,7 +45,7 @@ function Get-InactiveAccountFinding {
 
     foreach ($entry in $Account) {
         $info = ConvertFrom-DirectoryEntry -Entry $entry
-        if ((-not $info.Enabled -and -not $IncludeDisabled) -or $info.Rid -in $builtIn) {
+        if ($info.ObjectClass -ne 'User' -or (-not $info.Enabled -and -not $IncludeDisabled) -or $info.Rid -in $builtIn) {
             continue
         }
         $lastLogon = ConvertFrom-FileTime @($entry.lastLogonTimestamp)[0]

@@ -24,13 +24,14 @@
 
     # The privileged groups, by well-known SID, never by name: names change with the language of
     # the domain. Sid is the same in every domain; Rid goes after the SID of the domain audited.
-    # Enterprise Admins and Schema Admins exist in the forest root domain only. The order is the
-    # order of the findings. Same source as above.
+    # Enterprise Admins and Schema Admins exist in the forest root domain only (RootDomainOnly);
+    # every domain has the others, so not finding one of them is an error, not "no members". The
+    # order is the order of the findings. Same source as above.
     PrivilegedGroups   = @(
         @{ Name = 'Administrators'; Sid = 'S-1-5-32-544' }
         @{ Name = 'Domain Admins'; Rid = 512 }
-        @{ Name = 'Enterprise Admins'; Rid = 519 }
-        @{ Name = 'Schema Admins'; Rid = 518 }
+        @{ Name = 'Enterprise Admins'; Rid = 519; RootDomainOnly = $true }
+        @{ Name = 'Schema Admins'; Rid = 518; RootDomainOnly = $true }
         @{ Name = 'Account Operators'; Sid = 'S-1-5-32-548' }
         @{ Name = 'Server Operators'; Sid = 'S-1-5-32-549' }
         @{ Name = 'Print Operators'; Sid = 'S-1-5-32-550' }

@@ -264,6 +264,10 @@ Describe 'Active Directory rules' {
             $other = New-TestEntry -Name 'krbtgt' -Rid 1500 -Flags ($uac.Normal -bor $uac.Disabled)
             (Get-Inactive -Account $other -IncludeDisabled).Count | Should -Be 1
         }
+
+        It 'never flags a computer account, even when one is passed in (AD-001)' {
+            Get-Inactive -Account (New-TestEntry -Name 'old01$' -Kind Computer -Flags $uac.Workstation -LastLogonDaysAgo 400) | Should -BeNullOrEmpty
+        }
     }
 
     Context 'Passwords that never expire' {
@@ -312,6 +316,10 @@ Describe 'Active Directory rules' {
             $findings = Get-NeverExpiring -Account (New-TestEntry -Name 'reset' -Flags ($uac.Normal -bor $uac.NeverExpires))
             $findings[0].Evidence.PasswordLastSet | Should -BeNullOrEmpty
             $findings[0].Detail | Should -Match "taken for a person's\.$"
+        }
+
+        It 'never flags a computer account, even when one is passed in (AD-002)' {
+            Get-NeverExpiring -Account (New-TestEntry -Name 'app02$' -Kind Computer -Flags ($uac.Workstation -bor $uac.NeverExpires)) | Should -BeNullOrEmpty
         }
     }
 
@@ -466,7 +474,15 @@ Describe 'Get-WinOpsAuditAccount' {
         $directory = @{
             Unused       = New-TestEntry -Name 'oscar.old' -LastLogonDaysAgo 400
             NeverExpires = New-TestEntry -Name 'pat.forever' -Flags ($uac.Normal -bor $uac.NeverExpires) -PwdLastSetDaysAgo 30
-            DomainAdmins = $group.DomainAdmins
+            # The privileged groups every domain has; this one is not a forest root, so it has no
+            # Enterprise Admins or Schema Admins.
+            Groups       = @(
+                $group.Administrators
+                $group.DomainAdmins
+                New-TestEntry -Name 'Account Operators' -Kind Group -Sid 'S-1-5-32-548' -Ou 'CN=Builtin'
+                New-TestEntry -Name 'Server Operators' -Kind Group -Sid 'S-1-5-32-549' -Ou 'CN=Builtin'
+                New-TestEntry -Name 'Print Operators' -Kind Group -Sid 'S-1-5-32-550' -Ou 'CN=Builtin'
+                $group.BackupOps)
             Admin        = New-TestEntry -Name 'Administrator' -Rid 500 -Ou 'CN=Users' -LastLogonDaysAgo 1
             Delegation   = New-TestEntry -Name 'app01$' -Kind Computer -Flags ($uac.Workstation -bor $uac.Delegation) -Ou 'OU=Servers,OU=Lab'
         }
@@ -501,7 +517,7 @@ Describe 'Get-WinOpsAuditAccount' {
                 return $directory.Delegation
             }
             if ($Filter -like '*objectSid=*') {
-                return $directory.DomainAdmins
+                return $directory.Groups
             }
             if ($Filter -like '*memberOf=CN=Domain Admins,*') {
                 return $directory.Admin
@@ -595,9 +611,33 @@ Describe 'Get-WinOpsAuditAccount' {
         Mock -ModuleName WinOpsAudit Search-LdapDirectory {
             if ($SearchBase -eq '') { return $rootDse }
             if ($Filter -eq '(objectClass=*)') { return $domainHead }
+            if ($Filter -like '*objectSid=*') { return $directory.Groups }
         }
         Get-WinOpsAuditAccount -Server 'dc1.contoso.test' -ErrorVariable problems | Should -BeNullOrEmpty
         $problems.Count | Should -Be 0
+    }
+
+    It 'says AD-003 could not be checked when a privileged group every domain has cannot be read' {
+        Mock -ModuleName WinOpsAudit Search-LdapDirectory -ParameterFilter { $Filter -like '*objectSid=*' } {
+            $group.DomainAdmins
+        }
+        $output = Get-WinOpsAuditAccount -Server 'dc1.contoso.test' -Rule AD-003 -ErrorAction Continue 2>&1
+        $problems = @($output | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] })
+        $problems.Count | Should -Be 1
+        $problems[0].FullyQualifiedErrorId | Should -Be 'RuleFailed,Get-WinOpsAuditAccount'
+        $problems[0].Exception.Message | Should -Be ('Could not check AD-003 on dc1.contoso.test: the privileged groups ' +
+            'Administrators, Account Operators, Server Operators, Print Operators, Backup Operators cannot be read, and every domain has them.')
+        @($output | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] }) | Should -BeNullOrEmpty
+    }
+
+    It 'stops when the server does not say which domain it holds, instead of finding nothing' {
+        Mock -ModuleName WinOpsAudit Search-LdapDirectory -ParameterFilter { $SearchBase -eq '' } {
+            [pscustomobject]@{ DistinguishedName = ''; defaultNamingContext = [string[]]@() }
+        }
+        $problem = { Get-WinOpsAuditAccount -Server 'dc1.contoso.test' } |
+            Should -Throw -ErrorId 'DomainUnreadable,Get-WinOpsAuditAccount' -PassThru
+        $problem.Exception.Message | Should -Match '^Cannot read the domain on dc1\.contoso\.test: '
+        Should -Invoke -ModuleName WinOpsAudit Search-LdapDirectory -Times 0 -Exactly -ParameterFilter { $Filter -ne '(objectClass=*)' }
     }
 
     It 'stops before reading anything when it cannot reach the directory, and says why' {
