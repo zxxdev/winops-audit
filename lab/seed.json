@@ -15,6 +15,14 @@
   ],
   "users": [
     {
+      "name": "Administrator",
+      "ou": "CN=Users",
+      "kind": "person",
+      "builtIn": true,
+      "expect": ["AD-003"],
+      "why": "Not sown: the domain's own administrator, a member of Administrators, Domain Admins, Enterprise Admins and Schema Admins from the start. AD-003 lists every account that holds those groups, this one too."
+    },
+    {
       "name": "lab.reader",
       "ou": "OU=Service Accounts,OU=Lab",
       "kind": "service",

@@ -19,6 +19,19 @@ param()
 # object does not have it (Pester runs the tests in strict mode).
 BeforeDiscovery {
     $seed = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../lab/seed.json') -Raw | ConvertFrom-Json -AsHashtable
+    $everything = @($seed.users) + @($seed.groups) + @($seed.computers)
+    # One test per finding the manifest expects, and one per healthy twin, named with the rules
+    # they are about.
+    $sown = foreach ($object in $everything) {
+        foreach ($rule in $object['expect']) {
+            @{ Name = $object['name']; Rule = $rule }
+        }
+    }
+    $twins = foreach ($object in $everything | Where-Object { $_['why'] -match '^Healthy twin of (\S+?):' }) {
+        $sick = $object['why'] -replace '^Healthy twin of (\S+?):.*', '$1'
+        $rules = ($everything | Where-Object { $_['name'] -eq $sick })['expect']
+        @{ Name = $object['name']; Sick = $sick; Rules = $rules -join ', ' }
+    }
 }
 
 BeforeAll {
@@ -236,6 +249,79 @@ Describe 'The test lab' -Tag 'Lab' {
             $uac = [int]$entry.userAccountControl[0]
             $uac -band $flags.Disabled | Should -Be 0
             [bool]($uac -band $flags.TrustedForDelegation) | Should -Be $trustedForDelegation
+        }
+    }
+
+    # Get-WinOpsAuditAccount over the whole domain, built-in objects included, as the reader
+    # account. Every finding must be one the manifest expects: one more is a false positive.
+    Context 'Audit' {
+        BeforeAll {
+            $audit = @{
+                Server                      = $lab.server
+                Port                        = $lab.ldapsPort
+                Credential                  = $reader
+                TrustedCertificateDirectory = $caDirectory
+            }
+            $findings = @(Get-WinOpsAuditAccount @audit -ErrorAction Stop)
+            # "name rule", the way the manifest lists them: a computer without its final $.
+            $found = @($findings | ForEach-Object { "$($_.Identity -replace '\$$') $($_.Rule)" } | Sort-Object -Unique)
+
+            # The accounts the server's own in-chain search puts in a privileged group. It
+            # follows nested groups but not primary groups.
+            $privilegedGroups = 'Administrators', 'Domain Admins', 'Enterprise Admins', 'Schema Admins',
+            'Account Operators', 'Server Operators', 'Print Operators', 'Backup Operators'
+            $inChain = @(foreach ($name in $privilegedGroups) {
+                    $dn = $account[$name].DistinguishedName
+                    (Find-LabEntry -Filter "(&(objectClass=user)(memberOf:1.2.840.113556.1.4.1941:=$dn))" -Property sAMAccountName).sAMAccountName
+                }) | Sort-Object -Unique
+        }
+
+        It 'finds exactly what the manifest expects, and nothing else' {
+            $expected = @(foreach ($object in $objects) {
+                    foreach ($rule in $object['expect']) { "$($object['name']) $rule" }
+                }) | Sort-Object -Unique
+            $found | Should -Be $expected
+        }
+
+        It 'finds <Name> (<Rule>)' -ForEach $sown {
+            $found | Should -Contain "$Name $Rule"
+        }
+
+        It 'does not report <Name>, the healthy twin of <Sick> (<Rules>)' -ForEach $twins {
+            $found | Where-Object { $_ -like "$Name *" } | Should -BeNullOrEmpty
+        }
+
+        It 'gives the path through the nested groups (AD-003)' {
+            $nora = $findings | Where-Object { $_.Identity -eq 'nora.nested' }
+            $nora.Evidence.Group | Should -Be 'Domain Admins'
+            $nora.Evidence.Path | Should -Be 'Lab-Helpdesk-Leads > Lab-IT-Admins > Domain Admins'
+            $nora.Evidence.Via | Should -Be 'Member'
+        }
+
+        It 'finds the domain admin through the primary group, whom the in-chain search of the server misses (AD-003)' {
+            $paul = $findings | Where-Object { $_.Identity -eq 'paul.primary' }
+            $paul.Evidence.Group | Should -Be 'Domain Admins'
+            $paul.Evidence.Via | Should -Be 'PrimaryGroup'
+            $inChain | Should -Not -Contain 'paul.primary'
+        }
+
+        It 'finds every account the in-chain search of the server finds, and only adds the primary group (AD-003)' {
+            $reported = @($findings | Where-Object Rule -EQ 'AD-003' | ForEach-Object Identity | Sort-Object -Unique)
+            $inChain | Should -Not -BeNullOrEmpty
+            $inChain | Should -BeIn $reported
+            $reported | Where-Object { $_ -notin $inChain } | Should -Be 'paul.primary'
+        }
+
+        It 'reports the built-in Administrator once for each privileged group it is in (AD-003)' {
+            $administrator = @($findings | Where-Object { $_.Identity -eq 'Administrator' })
+            $administrator.Evidence.Group | Should -Be 'Administrators', 'Domain Admins', 'Enterprise Admins', 'Schema Admins'
+            $administrator.Evidence.Via | Sort-Object -Unique | Should -Be 'Member'
+        }
+
+        It 'reads the dates of the lab as they were sown (AD-001)' {
+            $oscar = $findings | Where-Object { $_.Identity -eq 'oscar.old' }
+            $oscar.Evidence.DaysUnused | Should -BeIn 399, 400
+            $oscar.Evidence.NeverSignedIn | Should -BeFalse
         }
     }
 }
