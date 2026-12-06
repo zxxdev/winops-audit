@@ -27,7 +27,7 @@ function Get-WinOpsAuditAccount {
     )
 
     if ($Rule -contains 'AD-001' -and $InactiveDays -lt 15) {
-        Write-Warning "InactiveDays is $InactiveDays: lastLogonTimestamp can be up to 14 days behind, so accounts used in the last 14 days may be reported as unused."
+        Write-Warning "InactiveDays is ${InactiveDays}: lastLogonTimestamp can be up to 14 days behind, so accounts used in the last 14 days may be reported as unused."
     }
 
     $severity = @{}
