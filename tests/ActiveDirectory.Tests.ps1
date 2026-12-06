@@ -162,11 +162,12 @@ Describe 'Values as the directory gives them' {
         { Invoke-Private ConvertTo-LdapFilterValue @{ Sid = 'S-1-5-21-4294967296' } } | Should -Throw '*does not fit in 32 bits*'
     }
 
-    It 'escapes <Text> for a filter as <Expected>' -ForEach @(
-        @{ Text = 'CN=Smith\, John (IT),OU=Lab'; Expected = 'CN=Smith\5c, John \28IT\29,OU=Lab' }
-        @{ Text = 'Admins*'; Expected = 'Admins\2a' }
-        @{ Text = "before$([char]0)after"; Expected = 'before\00after' }
-        @{ Text = 'CN=Domain Admins,CN=Users,DC=contoso,DC=test'; Expected = 'CN=Domain Admins,CN=Users,DC=contoso,DC=test' }
+    # Name is what the test is called: the null character cannot go in the XML test report.
+    It 'escapes <Name> for a filter as <Expected>' -ForEach @(
+        @{ Name = 'CN=Smith\, John (IT),OU=Lab'; Text = 'CN=Smith\, John (IT),OU=Lab'; Expected = 'CN=Smith\5c, John \28IT\29,OU=Lab' }
+        @{ Name = 'Admins*'; Text = 'Admins*'; Expected = 'Admins\2a' }
+        @{ Name = 'a null character'; Text = "before$([char]0)after"; Expected = 'before\00after' }
+        @{ Name = 'a plain DN'; Text = 'CN=Domain Admins,CN=Users,DC=contoso,DC=test'; Expected = 'CN=Domain Admins,CN=Users,DC=contoso,DC=test' }
     ) {
         Invoke-Private ConvertTo-LdapFilterValue @{ Text = $Text } | Should -Be $Expected
     }
