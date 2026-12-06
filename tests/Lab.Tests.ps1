@@ -272,7 +272,9 @@ Describe 'The test lab' -Tag 'Lab' {
             'Account Operators', 'Server Operators', 'Print Operators', 'Backup Operators'
             $inChain = @(foreach ($name in $privilegedGroups) {
                     $dn = $account[$name].DistinguishedName
-                    (Find-LabEntry -Filter "(&(objectClass=user)(memberOf:1.2.840.113556.1.4.1941:=$dn))" -Property sAMAccountName).sAMAccountName
+                    # ForEach-Object: a group with nobody in it gives nothing, not an entry.
+                    Find-LabEntry -Filter "(&(objectClass=user)(memberOf:1.2.840.113556.1.4.1941:=$dn))" -Property sAMAccountName |
+                        ForEach-Object { $_.sAMAccountName }
                 }) | Sort-Object -Unique
         }
 

@@ -218,8 +218,8 @@ Describe 'Active Directory rules' {
         }
 
         It 'follows the threshold it is given (AD-001)' {
-            (Get-Inactive -Account (New-TestEntry -Name 'oscar.old' -LastLogonDaysAgo 120) -Days 180).Count | Should -Be 0
-            (Get-Inactive -Account (New-TestEntry -Name 'anna.recent' -LastLogonDaysAgo 30) -Days 20).Count | Should -Be 1
+            Get-Inactive -Account (New-TestEntry -Name 'oscar.old' -LastLogonDaysAgo 120) -Days 180 | Should -BeNullOrEmpty
+            @(Get-Inactive -Account (New-TestEntry -Name 'anna.recent' -LastLogonDaysAgo 30) -Days 20).Count | Should -Be 1
         }
 
         It 'flags an account that never signed in and was created a year ago, as never used (AD-001)' {
@@ -475,10 +475,12 @@ Describe 'Get-WinOpsAuditAccount' {
                 [System.DirectoryServices.Protocols.LdapDirectoryIdentifier]::new('127.0.0.1', 1))
         }
         Mock -ModuleName WinOpsAudit Search-LdapDirectory {
+            # Only the parameters a call passes exist here, so the root and the head of the
+            # domain are told apart by what is always passed: the search base and the filter.
             if ($SearchBase -eq '') {
                 return $rootDse
             }
-            if ($Scope -eq 'Base') {
+            if ($Filter -eq '(objectClass=*)') {
                 return $domainHead
             }
             if ($Filter -like '*lastLogonTimestamp*') {
@@ -584,7 +586,7 @@ Describe 'Get-WinOpsAuditAccount' {
     It 'returns nothing, and no error, when the directory has no findings' {
         Mock -ModuleName WinOpsAudit Search-LdapDirectory {
             if ($SearchBase -eq '') { return $rootDse }
-            if ($Scope -eq 'Base') { return $domainHead }
+            if ($Filter -eq '(objectClass=*)') { return $domainHead }
         }
         Get-WinOpsAuditAccount -Server 'dc1.contoso.test' -ErrorVariable problems | Should -BeNullOrEmpty
         $problems.Count | Should -Be 0
