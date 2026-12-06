@@ -11,9 +11,9 @@
         @{ Id = 'ACL-001'; Area = 'FolderPermissions'; Title = 'Inheritance broken on a folder'; Severity = 'Low'; Status = 'Available'; Session = 'WK-04' }
         @{ Id = 'ACL-002'; Area = 'FolderPermissions'; Title = 'Permission granted to a user instead of a group'; Severity = 'Medium'; Status = 'Available'; Session = 'WK-04' }
         @{ Id = 'ACL-003'; Area = 'FolderPermissions'; Title = 'Full control granted where modify would do'; Severity = 'Medium'; Status = 'Available'; Session = 'WK-04' }
-        @{ Id = 'AD-001'; Area = 'ActiveDirectory'; Title = 'Account not used for a long time (lastLogonTimestamp)'; Severity = 'Medium'; Status = 'Planned'; Session = 'WK-06' }
-        @{ Id = 'AD-002'; Area = 'ActiveDirectory'; Title = 'Password set never to expire on a person''s account'; Severity = 'Medium'; Status = 'Planned'; Session = 'WK-06' }
-        @{ Id = 'AD-003'; Area = 'ActiveDirectory'; Title = 'Member of a privileged group, nested groups included'; Severity = 'High'; Status = 'Planned'; Session = 'WK-06' }
-        @{ Id = 'AD-004'; Area = 'ActiveDirectory'; Title = 'Computer or account trusted for unconstrained delegation'; Severity = 'High'; Status = 'Planned'; Session = 'WK-06' }
+        @{ Id = 'AD-001'; Area = 'ActiveDirectory'; Title = 'Account not used for a long time (lastLogonTimestamp)'; Severity = 'Medium'; Status = 'Available'; Session = 'WK-06' }
+        @{ Id = 'AD-002'; Area = 'ActiveDirectory'; Title = 'Password set never to expire on a person''s account'; Severity = 'Medium'; Status = 'Available'; Session = 'WK-06' }
+        @{ Id = 'AD-003'; Area = 'ActiveDirectory'; Title = 'Member of a privileged group, nested groups included'; Severity = 'High'; Status = 'Available'; Session = 'WK-06' }
+        @{ Id = 'AD-004'; Area = 'ActiveDirectory'; Title = 'Computer or account trusted for unconstrained delegation'; Severity = 'High'; Status = 'Available'; Session = 'WK-06' }
     )
 }

@@ -18,6 +18,10 @@ Read-only audits for Windows administrators: inventory, certificates, folder per
 
 ## WinOpsAudit
 
+### [Get-WinOpsAuditAccount](Get-WinOpsAuditAccount.md)
+
+Audits the accounts of an Active Directory domain: unused accounts, passwords that never expire, members of the privileged groups and unconstrained delegation.
+
 ### [Get-WinOpsAuditCertificate](Get-WinOpsAuditCertificate.md)
 
 Lists the certificates in the certificate stores of this computer, with when they expire and what is wrong with them.

@@ -2,6 +2,268 @@
 <helpItems xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" schema="maml" xmlns="http://msh">
   <command:command>
     <command:details>
+      <command:name>Get-WinOpsAuditAccount</command:name>
+      <maml:description>
+        <maml:para>Audits the accounts of an Active Directory domain: unused accounts, passwords that never expire, members of the privileged groups and unconstrained delegation.</maml:para>
+      </maml:description>
+      <command:verb>Get</command:verb>
+      <command:noun>WinOpsAuditAccount</command:noun>
+    </command:details>
+    <maml:description>
+      <maml:para>Connects to a domain controller over LDAPS, reads the domain it holds and returns one object per finding. Accounts with nothing to report return nothing. Four rules are checked, all of them unless Rule says otherwise:
+
+- AD-001: a person's account that has not been used for InactiveDays days (90 unless told otherwise). The date read is lastLogonTimestamp, the last sign-in the domain controllers copy to each other. It can be up to 14 days behind, so a threshold under 15 days writes a warning. An account that never signed in is reported once it was created that long ago, or when the date it was created cannot be read. Computer accounts are not checked.
+- AD-002: the password of a person's account is set never to expire. An account with a service principal name (SPN) is taken for a service account and is not reported: whatever runs as it would stop if its password expired.
+- AD-003: an account in one of the privileged groups: Administrators, Domain Admins, Enterprise Admins, Schema Admins, Account Operators, Server Operators, Print Operators and Backup Operators. The groups are found by their SID, never by their name, which changes with the language of Windows. Groups inside groups are followed, and so is the primary group, which does not list its members: a user whose primary group is Domain Admins is in it without being in its member list. Each finding shows how the account gets there by the shortest path, such as "Lab-Helpdesk-Leads &gt; Lab-IT-Admins &gt; Domain Admins": that is what has to change to take the privilege away. There is one finding per account and privileged group. A privileged group inside another one (Domain Admins is in Administrators) is not walked into: its members are reported once, at that group. A privileged group that every domain has, and that cannot be read, makes the rule fail with an error instead of reporting no members.
+- AD-004: an account, user or computer, trusted for unconstrained delegation: it keeps the Kerberos ticket of whoever connects to it, and can use it to reach any other service as them. Domain controllers always have it and are not reported.
+
+Disabled accounts are left out unless IncludeDisabled is given. The built-in Guest and krbtgt accounts, found by their SID and not by their name, are never reported by AD-001 or AD-002: nobody signs in with them.
+
+The domain controller does the filtering, so only the accounts a rule may report come over the network, and the command judges each one again before reporting it. The findings come out rule by rule, and by account name within each rule.
+
+The connection is always LDAPS, and the certificate of the domain controller is always checked. Without Credential, the command signs in as the user running it, with Kerberos or NTLM. With the default permissions of a domain, any account of the domain can read everything these rules need: no administrator is needed.
+
+If the domain controller cannot be reached, the sign-in fails, or the server does not say which domain it holds, the command stops with an error. If one rule cannot be checked, an error names the rule and the server, and the other rules are still checked: a rule that could not be checked never looks like a rule with no findings.
+
+It runs on any system PowerShell 7 runs on. Nothing is changed.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem>
+        <maml:name>Get-WinOpsAuditAccount</maml:name>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="false" position="0" aliases="none">
+          <maml:name>Server</maml:name>
+          <maml:description />
+          <command:parameterValue required="true" variableLength="false">string</command:parameterValue>
+          <dev:type>
+            <maml:name>System.String</maml:name>
+          </dev:type>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="false" position="named" aliases="none">
+          <maml:name>Port</maml:name>
+          <maml:description />
+          <command:parameterValue required="true" variableLength="false">int</command:parameterValue>
+          <dev:type>
+            <maml:name>System.Int32</maml:name>
+          </dev:type>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="false" position="named" aliases="none">
+          <maml:name>Credential</maml:name>
+          <maml:description />
+          <command:parameterValue required="true" variableLength="false">pscredential</command:parameterValue>
+          <dev:type>
+            <maml:name>System.Management.Automation.PSCredential</maml:name>
+          </dev:type>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="false" position="named" aliases="none">
+          <maml:name>TrustedCertificateDirectory</maml:name>
+          <maml:description />
+          <command:parameterValue required="true" variableLength="false">string</command:parameterValue>
+          <dev:type>
+            <maml:name>System.String</maml:name>
+          </dev:type>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="false" position="named" aliases="none">
+          <maml:name>Rule</maml:name>
+          <maml:description />
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">AD-001</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AD-002</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AD-003</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AD-004</command:parameterValue>
+          </command:parameterValueGroup>
+          <command:parameterValue required="true" variableLength="false">string[]</command:parameterValue>
+          <dev:type>
+            <maml:name>System.String[]</maml:name>
+          </dev:type>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="false" position="named" aliases="none">
+          <maml:name>InactiveDays</maml:name>
+          <maml:description />
+          <command:parameterValue required="true" variableLength="false">int</command:parameterValue>
+          <dev:type>
+            <maml:name>System.Int32</maml:name>
+          </dev:type>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="false" position="named" aliases="none">
+          <maml:name>IncludeDisabled</maml:name>
+          <maml:description />
+          <dev:type>
+            <maml:name>System.Management.Automation.SwitchParameter</maml:name>
+          </dev:type>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="false" position="Named" aliases="none">
+        <maml:name>Credential</maml:name>
+        <maml:description>
+          <maml:para>The account to sign in with, such as audit.reader@contoso.test. The password travels inside the TLS connection. Without it, the command signs in as the user running it, with Kerberos or NTLM.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="true">System.Management.Automation.PSCredential</command:parameterValue>
+        <dev:type>
+          <maml:name>System.Management.Automation.PSCredential</maml:name>
+        </dev:type>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="false" position="Named" aliases="none">
+        <maml:name>InactiveDays</maml:name>
+        <maml:description>
+          <maml:para>How many days without a sign-in make an account unused, for rule AD-001. 90 unless told otherwise, from 1 to 36500. lastLogonTimestamp can be up to 14 days behind, so under 15 days a warning says that accounts used recently may be reported.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="true">System.Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>System.Int32</maml:name>
+        </dev:type>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="false" position="Named" aliases="none">
+        <maml:name>IncludeDisabled</maml:name>
+        <maml:description>
+          <maml:para>Also checks the disabled accounts. They cannot sign in, so they are left out unless asked for; but a disabled account that is still in a privileged group, or still trusted for delegation, has it all back the moment someone enables it.</maml:para>
+        </maml:description>
+        <dev:type>
+          <maml:name>System.Management.Automation.SwitchParameter</maml:name>
+        </dev:type>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="false" position="Named" aliases="none">
+        <maml:name>Port</maml:name>
+        <maml:description>
+          <maml:para>The LDAPS port of the domain controller. 636 unless told otherwise. Plain LDAP is not offered: the connection is always LDAPS.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="true">System.Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>System.Int32</maml:name>
+        </dev:type>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="false" position="Named" aliases="none">
+        <maml:name>Rule</maml:name>
+        <maml:description>
+          <maml:para>The rules to check, by ID. All four unless told otherwise. Get-WinOpsAuditRule -Area ActiveDirectory describes them.</maml:para>
+        </maml:description>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">AD-001</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AD-002</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AD-003</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AD-004</command:parameterValue>
+        </command:parameterValueGroup>
+        <command:parameterValue required="true" variableLength="true">System.String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>System.String[]</maml:name>
+        </dev:type>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="false" position="0" aliases="none">
+        <maml:name>Server</maml:name>
+        <maml:description>
+          <maml:para>The domain controller to read, by its name. The name must be one its certificate carries, or the connection is refused. The domain audited is the one this domain controller holds.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="true">System.String</command:parameterValue>
+        <dev:type>
+          <maml:name>System.String</maml:name>
+        </dev:type>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="false" position="Named" aliases="none">
+        <maml:name>TrustedCertificateDirectory</maml:name>
+        <maml:description>
+          <maml:para>On Linux and macOS, a folder with the certificate of the CA that signed the certificate of the domain controller, for a CA this system does not trust. For this connection, the certificates in the folder replace the ones the system trusts. On Windows the parameter stops with an error: trust the CA in the Windows certificate store instead.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="true">System.String</command:parameterValue>
+        <dev:type>
+          <maml:name>System.String</maml:name>
+        </dev:type>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>None</maml:name>
+        </dev:type>
+        <maml:description>
+          <maml:para>This cmdlet takes no input from the pipeline.</maml:para>
+        </maml:description>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>WinOpsAudit.AccountFinding</maml:name>
+        </dev:type>
+        <maml:description>
+          <maml:para>One object per finding, with the properties Domain, Rule, Severity, Identity (the account name), ObjectClass (User or Computer), Enabled, DistinguishedName, Detail, Evidence, Server and CheckedAt. Evidence holds what the rule read: for AD-001, NeverSignedIn, LastLogonTimestamp, WhenCreated, DaysUnused and InactiveDays; for AD-002, UserAccountControl, HasServicePrincipalName, PasswordLastSet and PasswordAgeDays; for AD-003, Group, GroupSid, Path and Via (Member, or PrimaryGroup); for AD-004, Delegation and UserAccountControl. The default table shows Rule, Severity, Identity and Detail.</maml:para>
+        </maml:description>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para>Only the domain the server holds is read: members of a privileged group that live in another domain or forest are not reported, and in a domain that is not the root of its forest, Enterprise Admins and Schema Admins are not there to be read. Not checked yet: computer accounts no longer in use, constrained delegation with protocol transition, and resource-based constrained delegation. Why AD-003 walks down from each group, instead of asking the server for its nested members, is explained in ADR 0006 of the project. These are audit rules AD-001, AD-002, AD-003 and AD-004.</maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>--------- Example 1: Audit a domain as the current user ---------</maml:title>
+        <maml:introduction>
+          <maml:para>```powershell
+Get-WinOpsAuditAccount -Server dc01.contoso.test
+```</maml:para>
+        </maml:introduction>
+        <dev:code />
+        <dev:remarks />
+      </command:example>
+      <command:example>
+        <maml:title>--------- Example 2: Who holds a privileged group, and through which groups ---------</maml:title>
+        <maml:introduction>
+          <maml:para>```powershell
+Get-WinOpsAuditAccount -Server dc01.contoso.test -Rule AD-003 |
+    Select-Object Identity, @{ Name = 'Group'; Expression = { $_.Evidence.Group } }, @{ Name = 'Path'; Expression = { $_.Evidence.Path } }
+```</maml:para>
+        </maml:introduction>
+        <dev:code />
+        <dev:remarks />
+      </command:example>
+      <command:example>
+        <maml:title>--------- Example 3: Accounts unused for 180 days, to a CSV file ---------</maml:title>
+        <maml:introduction>
+          <maml:para>```powershell
+Get-WinOpsAuditAccount -Server dc01.contoso.test -Rule AD-001 -InactiveDays 180 |
+    Select-Object Identity, DistinguishedName, Detail |
+    Export-Csv -Path .\unused-accounts.csv -NoTypeInformation
+```</maml:para>
+        </maml:introduction>
+        <dev:code />
+        <dev:remarks />
+      </command:example>
+      <command:example>
+        <maml:title>--------- Example 4: From Linux, with a reader account and a private CA ---------</maml:title>
+        <maml:introduction>
+          <maml:para>```powershell
+$reader = Get-Credential -UserName 'audit.reader@contoso.test'
+Get-WinOpsAuditAccount -Server dc01.contoso.test -Credential $reader -TrustedCertificateDirectory ./contoso-ca
+```</maml:para>
+          <maml:para>&#x80;</maml:para>
+          <maml:para>The folder holds the certificate of the CA that signed the certificate of the domain controller, in PEM form, named as OpenSSL looks for it: its hash and .0 (the hash is what openssl x509 -hash -noout -in ca.pem prints).</maml:para>
+        </maml:introduction>
+        <dev:code />
+        <dev:remarks />
+      </command:example>
+    </command:examples>
+    <command:relatedLinks>
+      <maml:navigationLink>
+        <maml:linkText>Online Version</maml:linkText>
+        <maml:uri>https://github.com/zxxdev/winops-audit/blob/main/docs/commands/WinOpsAudit/Get-WinOpsAuditAccount.md</maml:uri>
+      </maml:navigationLink>
+      <maml:navigationLink>
+        <maml:linkText>Get-WinOpsAuditRule</maml:linkText>
+        <maml:uri>Get-WinOpsAuditRule.md</maml:uri>
+      </maml:navigationLink>
+      <maml:navigationLink>
+        <maml:linkText>ADR 0006: walk the privileged groups down, primary groups included</maml:linkText>
+        <maml:uri>https://github.com/zxxdev/winops-audit/blob/main/docs/adr/0006-privileged-groups-walked-down.md</maml:uri>
+      </maml:navigationLink>
+      <maml:navigationLink>
+        <maml:linkText>Project on GitHub</maml:linkText>
+        <maml:uri>https://github.com/zxxdev/winops-audit</maml:uri>
+      </maml:navigationLink>
+    </command:relatedLinks>
+  </command:command>
+  <command:command>
+    <command:details>
       <command:name>Get-WinOpsAuditCertificate</command:name>
       <maml:description>
         <maml:para>Lists the certificates in the certificate stores of this computer, with when they expire and what is wrong with them.</maml:para>

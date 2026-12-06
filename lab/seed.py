@@ -57,6 +57,10 @@ def main():
     replace_attribute(f"OU=Lab,{base}", "description", run_id)
 
     for user in manifest["users"]:
+        if user.get("builtIn"):
+            # Made by the provision itself, like the Administrator account: only listed, so the
+            # tests know what the rules must say about it.
+            continue
         name = user["name"]
         password = [reader_password] if user.get("reader") else ["--random-password"]
         run("samba-tool", "user", "add", name, *password,
