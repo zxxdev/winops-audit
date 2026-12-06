@@ -610,8 +610,10 @@ Describe 'Get-WinOpsAuditAccount' {
             $TrustedCertificateDirectory -eq 'out/lab/ca'
         }
         Get-WinOpsAuditAccount -Server 'dc1.contoso.test' -Rule AD-004 | Out-Null
+        # Without them, they are not passed at all: Connect-LdapDirectory signs in as the current user.
         Should -Invoke -ModuleName WinOpsAudit Connect-LdapDirectory -Times 1 -Exactly -ParameterFilter {
-            $Port -eq 636 -and -not $Credential -and -not $TrustedCertificateDirectory
+            $Port -eq 636 -and -not $PesterBoundParameters.ContainsKey('Credential') -and
+            -not $PesterBoundParameters.ContainsKey('TrustedCertificateDirectory')
         }
     }
 
