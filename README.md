@@ -18,9 +18,9 @@ flowchart LR
 [![CI](https://github.com/zxxdev/winops-audit/actions/workflows/ci.yml/badge.svg)](https://github.com/zxxdev/winops-audit/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-> **Status: early.** Three areas work: the inventory, the certificates and the folder permissions.
-> The [test lab](#the-test-lab) for Active Directory is ready; the Active Directory rules come next
-> (see the [roadmap](#limitations-and-roadmap)).
+> **Status: early.** The four areas work: the inventory, the certificates, the folder permissions
+> and the Active Directory accounts. Reports and audits of many computers at once come next (see
+> the [roadmap](#limitations-and-roadmap)).
 
 ## Contents
 
@@ -48,7 +48,8 @@ with read-only accounts.
 ## What it does
 
 Today: the inventory of the computer it runs on, its certificates and those of TLS servers, the
-permissions of a folder tree, and the catalog of audit rules.
+permissions of a folder tree, the accounts of an Active Directory domain, and the catalog of audit
+rules.
 
 | Cmdlet | Returns |
 | --- | --- |
@@ -58,6 +59,7 @@ permissions of a folder tree, and the catalog of audit rules.
 | `Get-WinOpsAuditCertificate` | One object per certificate in the local stores: days left, algorithm, key and the rules it breaks |
 | `Get-WinOpsAuditTlsCertificate` | One object per TLS server: the certificate it presents, and whether it sends the intermediates it should |
 | `Get-WinOpsAuditFolderPermission` | One object per permission problem in a folder tree: broken inheritance, users instead of groups, unneeded full control |
+| `Get-WinOpsAuditAccount` | One object per finding in an Active Directory domain: unused accounts, passwords that never expire, members of the privileged groups (and through which groups), unconstrained delegation |
 | `Get-WinOpsAuditRule` | The audit rules, available and planned |
 
 This is real output, from the Windows Server 2025 runner of this repository's
@@ -178,6 +180,51 @@ Error: Could not list the folders inside D:\a\_temp\example\Shares\Locked: Acces
 Each object also carries the SID, the account type, whether the entry is inherited, and a line
 that says why it matters, so it can be filtered or exported like the rest.
 
+The Active Directory accounts, from the Linux runner on 2026-12-06 (the step "Show the Active
+Directory audit of the test lab"). The domain is the [test lab](#the-test-lab), with problems sown
+on purpose; it is read over LDAPS by an ordinary account:
+
+```powershell
+$audit = @{ Server = '127.0.0.1'; Port = 6636; Credential = $reader; TrustedCertificateDirectory = './out/lab/ca' }
+Get-WinOpsAuditAccount @audit | Format-Table -Wrap
+```
+
+```text
+Rule   Severity Identity      Detail
+----   -------- --------      ------
+AD-001 Medium   oscar.old     Not used for 400 days: the last sign-in the domain recorded (lastLogonTimestamp) was on 2025-11-01, and that date can be up to 14 days behind.
+AD-002 Medium   pat.forever   The password never expires, and the account has no service principal name, so it is taken for a person's. It was last set today, on 2026-12-06.
+AD-003 High     Administrator A direct member of Administrators.
+AD-003 High     Administrator A direct member of Domain Admins.
+AD-003 High     Administrator A direct member of Enterprise Admins.
+AD-003 High     Administrator A direct member of Schema Admins.
+AD-003 High     nora.nested   In Domain Admins through nested groups: Lab-Helpdesk-Leads > Lab-IT-Admins > Domain Admins.
+AD-003 High     paul.primary  Domain Admins is its primary group: a member without being in the group's member list.
+AD-004 High     app01$        Trusted for unconstrained delegation: it keeps the Kerberos ticket of whoever connects to it and can act as them anywhere. Whoever takes it over can act as any account that connects, a domain admin included.
+```
+
+`Administrator` was not sown: it is the domain's own administrator, a member of four privileged
+groups from the start, and AD-003 reports every account that holds one. The evidence of AD-003 says
+how each account gets there. `nora.nested` is a domain admin through two nested groups, and
+`paul.primary` through its primary group, which no member list shows and the server's own search
+through nested groups does not find ([ADR 0006](docs/adr/0006-privileged-groups-walked-down.md)):
+
+```powershell
+Get-WinOpsAuditAccount @audit -Rule AD-003 |
+    Format-Table Identity, @{ n = 'Group'; e = { $_.Evidence.Group } }, @{ n = 'Via'; e = { $_.Evidence.Via } }, @{ n = 'Path'; e = { $_.Evidence.Path } }
+```
+
+```text
+Identity      Group             Via          Path
+--------      -----             ---          ----
+Administrator Administrators    Member       Administrators
+Administrator Domain Admins     Member       Domain Admins
+Administrator Enterprise Admins Member       Enterprise Admins
+Administrator Schema Admins     Member       Schema Admins
+nora.nested   Domain Admins     Member       Lab-Helpdesk-Leads > Lab-IT-Admins > Domain Admins
+paul.primary  Domain Admins     PrimaryGroup Domain Admins
+```
+
 And the rule catalog:
 
 ```powershell
@@ -218,6 +265,7 @@ Get-WinOpsAuditTlsCertificate -ComputerName github.com   # any system
 Get-WinOpsAuditInventory                                 # Windows only: reads CIM and the registry
 Get-WinOpsAuditCertificate -ExpiringInDays 30            # Windows only: reads the certificate stores
 Get-WinOpsAuditFolderPermission -Path D:\Shares          # Windows only: reads NTFS permissions
+Get-WinOpsAuditAccount -Server dc01.contoso.test         # any system: reads a domain over LDAPS
 ```
 
 The module is not on the PowerShell Gallery yet: that is the 1.0 release.
@@ -236,8 +284,8 @@ flowchart LR
 A standard script module: the manifest says what it exports and what it needs, the cmdlets live
 one per file in `Public/`, and helpers that may change freely live in `Private/`. Each outside
 source has one private helper and only one: CIM, the registry, the certificate stores, the TLS
-connection, folder listings, folder permissions and account lookups, so the tests can replace them
-or, for TLS, point them at a test server. The help is
+connection, folder listings, folder permissions, account lookups and the directory, so the tests
+can replace them or, for TLS and the directory, point them at a test server. The help is
 written in Markdown and built into the file `Get-Help` reads, and a format file gives the objects
 their default tables. More in [docs/architecture.md](docs/architecture.md).
 
@@ -265,11 +313,14 @@ report, because a rule that finds everything is as useless as one that finds not
 | AD-003 | `paul.primary`, a domain admin through the primary group only | `penny.plain`, the usual primary group |
 | AD-004 | `app01`, a server trusted for unconstrained delegation | `DC1`, the domain controller, which has it by design |
 
-Two groups that contain each other check that a search through nested groups does not go round
-forever. The passwords and a CA for TLS are made new on every start, inside the container; the
-tests trust that CA and never turn the certificate check off. What Samba cannot show (group policy,
-several domain controllers, Windows' own LDAP limits) is listed in
-[ADR 0005](docs/adr/0005-active-directory-tested-against-samba.md).
+The manifest also lists one object it does not sow: `Administrator`, the domain's own, which
+AD-003 must report in the four privileged groups it belongs to from the start. Against the lab,
+the whole audit must find exactly what the manifest expects, and nothing else: one finding more is
+a false positive and fails the build. Two groups that contain each other check that a search
+through nested groups does not go round forever. The passwords and a CA for TLS are made new on
+every start, inside the container; the tests trust that CA and never turn the certificate check
+off. What Samba cannot show (group policy, several domain controllers, Windows' own LDAP limits) is
+listed in [ADR 0005](docs/adr/0005-active-directory-tested-against-samba.md).
 
 ## Technical decisions
 
@@ -281,6 +332,7 @@ several domain controllers, Windows' own LDAP limits) is listed in
 | [Folder permissions judged by SID, where they were set](docs/adr/0004-folder-permissions-judged-by-sid.md) | Names change with the language of Windows; a permission inherited by a thousand folders is fixed in one place. |
 | [Active Directory tested against Samba](docs/adr/0005-active-directory-tested-against-samba.md) | A real directory server in CI, from one command and without licences; what it cannot show is written down. |
 | Active Directory over LDAP, not the `ActiveDirectory` module | The module only exists on Windows and needs a web service Samba does not have; LDAP works on both. |
+| [Privileged groups walked down, primary groups included](docs/adr/0006-privileged-groups-walked-down.md) | The server's own search through nested groups misses members through their primary group and gives no path; the path is what has to change. |
 | Objects out, formatting last | Results can be filtered, exported and compared; the tables come from a format file, not from the cmdlets. |
 | PowerShell 7 only | Runs on Windows and Linux, so the logic is tested on both; Windows PowerShell 5.1 no longer evolves. |
 | Help written in Markdown | Reviewed like any other change; [PlatyPS](https://github.com/PowerShell/platyPS) builds it into the help file. |
@@ -309,9 +361,13 @@ Every pull request runs `./build.ps1` on **Linux and Windows**:
 - **A directory server.** On Linux, CI starts the [test lab](#the-test-lab) and the tests read it
   over LDAPS as a normal user: every seeded object is where the manifest says, a password sent
   without TLS is refused, the connection fails when the lab's CA is not trusted, and a search in
-  pages of two returns every entry. If the lab is not running, those tests fail and say how to
-  start it; they are never skipped. Windows runners cannot run Linux containers, so there CI runs
-  with `-NoLab`.
+  pages of two returns every entry. The account audit must find every sown problem, none of the
+  healthy twins, and nothing else; AD-003 is also checked against the server's own search through
+  nested groups. If the lab is not running, those tests fail and say how to start it; they are
+  never skipped. Windows runners cannot run Linux containers, so there CI runs with `-NoLab`.
+- **Rules that read nothing.** The Active Directory rules judge entries they are given, so the
+  unit tests feed them prepared accounts and groups (loops, a primary group inside a nested group,
+  disabled accounts, Guest and krbtgt) on any system, with a fixed clock.
 - Tests that guard the design: the manifest exports exactly the public cmdlets, every exported
   cmdlet uses a read-only verb, the code calls no command or method that writes (Set-Acl and the
   like; the test reads the syntax tree of every file) and sends no LDAP request that adds, changes
@@ -343,8 +399,8 @@ build.ps1            the build, the same locally and in CI
 ## Security and privacy
 
 - **Read-only by design**, and a test enforces it.
-- **No credentials in code or output.** Cmdlets that need them will take a `PSCredential` or a name
-  from [SecretManagement](https://github.com/PowerShell/SecretManagement), never a password as text.
+- **No credentials in code or output.** `Get-WinOpsAuditAccount` takes a `PSCredential`, or signs in
+  as the user running it; never a password as text, and the password only travels inside TLS.
 - **A lab, never a real company.** The examples use made-up names such as `contoso.test`. The
   Active Directory code is tested against a disposable Samba domain with synthetic data
   ([the test lab](#the-test-lab)). Its passwords are made when it starts and never written to the
@@ -380,13 +436,20 @@ Report vulnerabilities privately: see [SECURITY.md](SECURITY.md).
 - The Active Directory rules read the directory over LDAPS; they will not use Microsoft's
   `ActiveDirectory` module, which only exists on Windows. On Windows, a directory whose CA the
   system does not trust needs that CA in the Windows certificate store.
+- `Get-WinOpsAuditAccount` reads one domain, the one the server holds. Members of a privileged
+  group that live in another domain or forest are not reported, and Enterprise Admins and Schema
+  Admins only exist in the root domain of a forest. AD-001 checks people's accounts, not computer
+  accounts nobody uses any more. AD-004 finds unconstrained delegation only, not constrained
+  delegation with protocol transition nor resource-based constrained delegation. Each of these is
+  an [open issue](https://github.com/zxxdev/winops-audit/issues).
+- The privileged groups are the eight built-in ones the help lists. Power given in other ways,
+  such as groups like DnsAdmins or permissions delegated on the directory itself, is not checked.
 - The test lab is Samba, not Windows Server: group policy, several domain controllers and
   Windows' own LDAP limits cannot be tested with it
   ([ADR 0005](docs/adr/0005-active-directory-tested-against-samba.md)).
 
 | Next | What |
 | --- | --- |
-| Active Directory | Accounts, groups and delegation |
 | Reports | HTML, CSV, JSON, and the difference between two runs |
 | At scale | Many computers in parallel, with a limit and a timeout |
 | 1.0 | Published on the PowerShell Gallery |

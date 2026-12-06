@@ -141,6 +141,40 @@ flowchart LR
   to the manifest changes the lab and the tests together. Every problem has a healthy twin that no
   rule may report.
 
+## The Active Directory accounts
+
+```mermaid
+flowchart LR
+    cmd[Get-WinOpsAuditAccount] -->|root of the server, domain SID,<br/>one filtered search per rule| search[Search-LdapDirectory]
+    data[(Data/ActiveDirectory.psd1<br/>flags and SIDs, with sources)] --> cmd
+    search --> entry[ConvertFrom-DirectoryEntry<br/>name, SID, kind, flags]
+    entry --> r1[Get-InactiveAccountFinding<br/>AD-001]
+    entry --> r2[Get-PasswordNeverExpiresFinding<br/>AD-002]
+    entry --> r4[Get-DelegationFinding<br/>AD-004]
+    cmd -->|privileged groups, by SID| walk[Get-PrivilegedMemberFinding<br/>AD-003, breadth first]
+    walk -->|who is in this group?<br/>memberOf or primaryGroupID| search
+```
+
+- **The server filters, the rules judge.** Each rule asks the server only for its candidates: the
+  flags of `userAccountControl` through the bitwise matching rule, and `lastLogonTimestamp` older
+  than the threshold. The rule functions then judge every entry again and read nothing
+  themselves, so they are tested with prepared entries, without a directory.
+- **The numbers in one place.** The flags of `userAccountControl`, the SIDs of the privileged groups
+  and the relative identifiers of Guest and krbtgt live in `Data/ActiveDirectory.psd1`, each with
+  the Microsoft page it comes from. Groups are found by SID, never by name.
+- **Values as the directory gives them.** A SID arrives as bytes and is turned into text
+  (`ConvertFrom-BinarySid`), and back into escaped bytes to go in a filter
+  (`ConvertTo-LdapFilterValue -Sid`). Dates come as FILETIME (`lastLogonTimestamp`, `pwdLastSet`) or
+  as GeneralizedTime (`whenCreated`). Every name put in a filter is escaped as RFC 4515 says.
+- **AD-003 walks down** ([ADR 0006](adr/0006-privileged-groups-walked-down.md)): from each
+  privileged group, one paged search per group asks who is in it, by member list or by primary
+  group. Breadth first, so the first path to an account is the shortest; a set of visited groups
+  stops loops. The search is passed to the walk as a script block, so the tests give it prepared
+  groups instead.
+- **A rule that fails** writes an error that names it, and the others are still checked; a
+  connection that fails stops the command. Against the lab, the whole audit must find exactly what
+  `seed.json` expects, and nothing else.
+
 ## The build
 
 ```mermaid

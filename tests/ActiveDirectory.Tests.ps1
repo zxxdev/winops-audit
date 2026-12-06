@@ -243,7 +243,7 @@ Describe 'Active Directory rules' {
             (Get-Inactive -Account $entry)[0].Evidence.NeverSignedIn | Should -BeTrue
         }
 
-        It 'reports an account that never signed in when when it was created cannot be read (AD-001)' {
+        It 'reports an account that never signed in when the date it was created cannot be read (AD-001)' {
             $findings = Get-Inactive -Account (New-TestEntry -Name 'unknown' -CreatedDaysAgo $null)
             $findings.Count | Should -Be 1
             $findings[0].Evidence.WhenCreated | Should -BeNullOrEmpty
