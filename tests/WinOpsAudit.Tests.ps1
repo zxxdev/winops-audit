@@ -61,6 +61,11 @@ Describe 'The module' {
         $writingLdapRequests = 'AddRequest', 'ModifyRequest', 'DeleteRequest', 'ModifyDNRequest', 'ExtendedRequest'
         $ldapSender = 'Search-LdapDirectory.ps1'
 
+        # The one file the module writes is the report it is asked for (ADR 0007): one call to
+        # File.WriteAllText, in Export-WinOpsAuditReport and nowhere else.
+        $reportWriter = 'Export-WinOpsAuditReport.ps1'
+        $reportWrites = 0
+
         $files = @(Get-ChildItem -Path (Join-Path $PSScriptRoot '../src') -Recurse -Include '*.ps1', '*.psm1')
         $files.Count | Should -BeGreaterThan 10 -Because 'the test must read the code of the module'
         $found = foreach ($file in $files) {
@@ -89,6 +94,12 @@ Describe 'The module' {
             $calls = $tree.FindAll({ param($node) $node -is [System.Management.Automation.Language.InvokeMemberExpressionAst] }, $true)
             foreach ($call in $calls) {
                 if ($call.Member -is [System.Management.Automation.Language.StringConstantExpressionAst] -and
+                    $call.Member.Value -eq 'WriteAllText' -and $file.Name -eq $reportWriter -and
+                    "$($call.Expression)" -eq '[System.IO.File]') {
+                    $reportWrites++
+                    continue
+                }
+                if ($call.Member -is [System.Management.Automation.Language.StringConstantExpressionAst] -and
                     $call.Member.Value -in $writingMethods) {
                     "$($file.Name): .$($call.Member.Value)()"
                 }
@@ -107,6 +118,7 @@ Describe 'The module' {
             }
         }
         $found | Should -BeNullOrEmpty -Because 'the module must not change anything'
+        $reportWrites | Should -Be 1 -Because 'the report is written in one place only'
     }
 
     It 'documents every exported cmdlet: synopsis, description, an example and each parameter' {

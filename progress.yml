@@ -37,8 +37,10 @@ areas:
         tests: ["Get-WinOpsAuditAccount*"]
       - id: export-winopsauditreport
         title: Reports (HTML, CSV, JSON)
+        tests: ["Export-WinOpsAuditReport*"]
       - id: compare-winopsauditreport
         title: Compare two runs
+        tests: ["Compare-WinOpsAuditReport*"]
 
   - id: rules
     title: Audit rules with a positive and a negative case
