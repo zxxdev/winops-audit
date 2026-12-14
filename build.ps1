@@ -9,29 +9,44 @@ Tasks, run in the order given:
   LabUp      Builds and starts the test lab (lab/): a Samba domain controller in a Docker
              container, made new every time. Needs Docker with Linux containers.
   LabDown    Stops and removes the test lab.
+  RemoteUp   Makes this computer one to audit over WinRM: turns WinRM on, adds a local
+             administrator with a random password and keeps its credential in a SecretManagement
+             vault. It changes the computer, so it only runs on a GitHub Actions Windows runner,
+             which is thrown away after the job.
   Test       Pester, with test results (JUnit) and code coverage (JaCoCo) in ./out.
              Fails below the coverage target. The tests tagged Lab need the test lab running;
-             -NoLab leaves them out.
+             -NoLab leaves them out. The tests tagged Remote need RemoteUp, and only run with
+             -Remote.
   Help       Writes the command reference in docs/commands from the comment-based help.
   HelpCheck  Like Help, then fails if docs/commands differs from what is committed.
-  All        Bootstrap, Lint, LabUp, Test and HelpCheck (without LabUp with -NoLab).
+  All        Bootstrap, Lint, LabUp, Test and HelpCheck (without LabUp with -NoLab, and with
+             RemoteUp before Test with -Remote).
 
 .PARAMETER NoLab
 Leaves out the tests tagged Lab, and LabUp from All. For a computer without Linux containers,
 such as the Windows runners of GitHub.
+
+.PARAMETER Remote
+Runs the tests tagged Remote, which audit this computer over WinRM, and adds RemoteUp to All.
+Left out by default, because RemoteUp changes the computer.
 
 .EXAMPLE
 ./build.ps1 -Task Lint, Test
 
 .EXAMPLE
 ./build.ps1 -Task Test -NoLab
+
+.EXAMPLE
+./build.ps1 -Task Bootstrap, Lint, RemoteUp, Test, HelpCheck -NoLab -Remote
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('Bootstrap', 'Lint', 'LabUp', 'LabDown', 'Test', 'Help', 'HelpCheck', 'All')]
+    [ValidateSet('Bootstrap', 'Lint', 'LabUp', 'LabDown', 'RemoteUp', 'Test', 'Help', 'HelpCheck', 'All')]
     [string[]] $Task = 'All',
 
-    [switch] $NoLab
+    [switch] $NoLab,
+
+    [switch] $Remote
 )
 
 $ErrorActionPreference = 'Stop'
@@ -48,6 +63,11 @@ $labImage = 'winopsaudit-lab:local'
 $labContainer = 'winopsaudit-lab'
 $labLdapsPort = 6636
 $labLdapPort = 6389
+
+# What RemoteUp makes: a local account read over WinRM, and the vault that keeps its credential.
+$remoteUser = 'winopsaudit-ci'
+$remoteVault = 'WinOpsAuditCI'
+$remoteSecret = 'winopsaudit-ci'
 $labTimeoutSeconds = 180
 
 function Import-Tool {
@@ -143,6 +163,72 @@ function Invoke-LabDown {
     docker rm --force $labContainer 2>$null | Out-Null
 }
 
+function Get-RandomPassword {
+    # 32 random characters and one of each kind Windows asks for, put straight into a
+    # SecureString: the password never exists as text, and nobody ever knows it.
+    $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'
+    $bytes = [byte[]]::new(32)
+    [System.Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
+    $password = [securestring]::new()
+    foreach ($byte in $bytes) {
+        $password.AppendChar($alphabet[$byte % $alphabet.Length])
+    }
+    foreach ($character in [char[]] 'Aa2-') {
+        $password.AppendChar($character)
+    }
+    $password.MakeReadOnly()
+    $password
+}
+
+function Invoke-RemoteUp {
+    if (-not $IsWindows) {
+        throw 'RemoteUp makes a Windows computer one to audit over WinRM: run it on Windows.'
+    }
+    if ($env:GITHUB_ACTIONS -ne 'true') {
+        throw 'RemoteUp changes this computer: it turns WinRM on and adds a local administrator. It only runs on a GitHub Actions runner, which is thrown away after the job.'
+    }
+
+    # WinRM: the service, a listener and its firewall rule. The runner's network may be a public one.
+    Enable-PSRemoting -Force -SkipNetworkProfileCheck | Out-Null
+    # Outside a domain, WinRM only sends a password (NTLM) to the computers it is told to trust.
+    Set-Item -Path 'WSMan:\localhost\Client\TrustedHosts' -Value 'localhost' -Force
+    # Over the network, a local administrator gets a token without its rights (remote UAC), and
+    # could not read CIM. On a server of a domain, an audit account is a domain account instead.
+    $policy = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'
+    New-ItemProperty -Path $policy -Name 'LocalAccountTokenFilterPolicy' -Value 1 -PropertyType DWord -Force | Out-Null
+
+    # The account is made by Windows PowerShell, which has the local accounts module. The
+    # password goes there encrypted for this user (DPAPI), never as text.
+    $password = Get-RandomPassword
+    $sealed = ConvertFrom-SecureString -SecureString $password
+    $account = @(
+        "`$ErrorActionPreference = 'Stop'"
+        "New-LocalUser -Name '$remoteUser' -Password (ConvertTo-SecureString '$sealed') -PasswordNeverExpires -AccountNeverExpires -Description 'WinOpsAudit CI: reads this computer over WinRM' | Out-Null"
+        # Administrators by its SID, whatever the language of Windows calls the group.
+        "Add-LocalGroupMember -SID 'S-1-5-32-544' -Member '$remoteUser'"
+    ) -join '; '
+    powershell.exe -NoProfile -NonInteractive -Command $account
+    if ($LASTEXITCODE -ne 0) {
+        throw "Could not make the local account $remoteUser (exit code $LASTEXITCODE)."
+    }
+
+    # The vault: the SecretStore of this runner's user, with no password of its own, since
+    # nobody is there to type it and the runner is thrown away.
+    Import-Tool Microsoft.PowerShell.SecretManagement
+    Import-Tool Microsoft.PowerShell.SecretStore
+    Set-SecretStoreConfiguration -Scope CurrentUser -Authentication None -Interaction None -Confirm:$false
+    Register-SecretVault -Name $remoteVault -ModuleName Microsoft.PowerShell.SecretStore -AllowClobber
+    $userName = "$([System.Environment]::MachineName)\$remoteUser"
+    Set-Secret -Vault $remoteVault -Name $remoteSecret -Secret ([pscredential]::new($userName, $password))
+
+    # What the tests need to find it all; the password is only in the vault.
+    $remote = Join-Path $out 'remote'
+    New-Item -ItemType Directory -Path $remote -Force | Out-Null
+    [ordered]@{ computerName = 'localhost'; userName = $userName; vault = $remoteVault; secretName = $remoteSecret } |
+        ConvertTo-Json | Set-Content -LiteralPath (Join-Path $remote 'remote.json')
+    Write-Information "Ready to audit over WinRM: $userName is an administrator here, its credential is the secret $remoteSecret in the vault $remoteVault." -InformationAction Continue
+}
+
 function Invoke-Test {
     Import-Tool Pester
     New-Item -ItemType Directory -Path $out -Force | Out-Null
@@ -150,8 +236,9 @@ function Invoke-Test {
     $config.Run.Path = Join-Path $root 'tests'
     $config.Run.Throw = $true
     $config.Run.PassThru = $true
-    if ($NoLab) {
-        $config.Filter.ExcludeTag = 'Lab'
+    $exclude = @(if ($NoLab) { 'Lab' }) + @(if (-not $Remote) { 'Remote' })
+    if ($exclude) {
+        $config.Filter.ExcludeTag = $exclude
     }
     $config.Output.Verbosity = 'Detailed'
     $config.TestResult.Enabled = $true
@@ -217,10 +304,8 @@ function Invoke-HelpCheck {
 
 $steps = if ($Task -notcontains 'All') {
     $Task
-} elseif ($NoLab) {
-    'Bootstrap', 'Lint', 'Test', 'HelpCheck'
 } else {
-    'Bootstrap', 'Lint', 'LabUp', 'Test', 'HelpCheck'
+    @('Bootstrap', 'Lint') + @(if (-not $NoLab) { 'LabUp' }) + @(if ($Remote) { 'RemoteUp' }) + @('Test', 'HelpCheck')
 }
 foreach ($step in $steps) {
     Write-Information "== $step" -InformationAction Continue
