@@ -39,7 +39,7 @@ AfterAll {
     Remove-Module WinOpsAudit -ErrorAction Ignore
 }
 
-Describe 'Get-WinOpsAuditCertificate' {
+Describe 'Get-WinOpsAuditCertificate (@cmdlet.certificate)' {
     BeforeEach {
         Use-TestClock
         Mock -ModuleName WinOpsAudit Test-WindowsHost { $true }
@@ -91,7 +91,7 @@ Describe 'Get-WinOpsAuditCertificate' {
         $web.Findings | Should -BeNullOrEmpty
     }
 
-    It 'flags a certificate that expires within 30 days, and one that has expired (CRT-001)' {
+    It 'flags a certificate that expires within 30 days, and one that has expired (@crt-001)' {
         $certificates = Get-WinOpsAuditCertificate
         $mail = $certificates | Where-Object Subject -EQ 'CN=mail.contoso.test'
         $mail.Status | Should -Be 'Expiring'
@@ -103,7 +103,7 @@ Describe 'Get-WinOpsAuditCertificate' {
         $old.Findings | Should -Be 'CRT-001'
     }
 
-    It 'does not flag a certificate with more than 30 days left, or one not valid yet (CRT-001)' {
+    It 'does not flag a certificate with more than 30 days left, or one not valid yet (@crt-001)' {
         $certificates = Get-WinOpsAuditCertificate
         ($certificates | Where-Object Subject -EQ 'CN=web01.contoso.test').Findings | Should -BeNullOrEmpty
         $next = $certificates | Where-Object Subject -EQ 'CN=next.contoso.test'
@@ -122,21 +122,21 @@ Describe 'Get-WinOpsAuditCertificate' {
         $certificates.Findings | ForEach-Object { $_ | Should -Match 'CRT-001' }
     }
 
-    It 'flags a certificate signed with SHA-1 (CRT-002)' {
+    It 'flags a certificate signed with SHA-1 (@crt-002)' {
         $legacy = Get-WinOpsAuditCertificate | Where-Object Subject -EQ 'CN=legacy.contoso.test'
         $legacy.SignatureAlgorithm | Should -Be 'sha1RSA'
         $legacy.WeakReason | Should -Be 'signed with SHA-1'
         $legacy.Findings | Should -Be 'CRT-002'
     }
 
-    It 'flags an RSA key under 2048 bits (CRT-002)' {
+    It 'flags an RSA key under 2048 bits (@crt-002)' {
         $printer = Get-WinOpsAuditCertificate | Where-Object Subject -EQ 'CN=printer.contoso.test'
         $printer.KeySize | Should -Be 1024
         $printer.WeakReason | Should -Be 'RSA key of 1024 bits, under 2048'
         $printer.Findings | Should -Be 'CRT-002'
     }
 
-    It 'does not flag SHA-256 with RSA 2048 or with an EC key of 256 bits (CRT-002)' {
+    It 'does not flag SHA-256 with RSA 2048 or with an EC key of 256 bits (@crt-002)' {
         $certificates = Get-WinOpsAuditCertificate
         $api = $certificates | Where-Object Subject -EQ 'CN=api.contoso.test'
         $api.KeyAlgorithm | Should -Be 'EC'
@@ -145,7 +145,7 @@ Describe 'Get-WinOpsAuditCertificate' {
         ($certificates | Where-Object Subject -EQ 'CN=web01.contoso.test').WeakReason | Should -BeNullOrEmpty
     }
 
-    It 'does not flag the SHA-1 signature of a self-signed root, which nobody checks (CRT-002)' {
+    It 'does not flag the SHA-1 signature of a self-signed root, which nobody checks (@crt-002)' {
         $oldRoot = Get-WinOpsAuditCertificate -StoreName Root | Where-Object Subject -Like 'CN=Contoso Old Root*'
         $oldRoot.SignatureAlgorithm | Should -Be 'sha1RSA'
         $oldRoot.WeakReason | Should -BeNullOrEmpty
@@ -210,7 +210,7 @@ Describe 'Get-WinOpsAuditCertificate' {
     }
 }
 
-Describe 'Get-WinOpsAuditTlsCertificate' {
+Describe 'Get-WinOpsAuditTlsCertificate (@cmdlet.tls-certificate)' {
     BeforeAll {
         $servers = @{}
         # A server that sends its intermediate, as it should.
@@ -264,7 +264,7 @@ Describe 'Get-WinOpsAuditTlsCertificate' {
         $result[0].DaysLeft | Should -Be 215
     }
 
-    It 'finds the chain complete when the server sends its intermediate (CRT-003)' {
+    It 'finds the chain complete when the server sends its intermediate (@crt-003)' {
         $result = Get-WinOpsAuditTlsCertificate -ComputerName 127.0.0.1 -Port $servers.Full.Port -CertificateAuthority $pki.Authority
         $result.SentCount | Should -Be 1
         $result.ChainStatus | Should -Be 'Complete'
@@ -272,7 +272,7 @@ Describe 'Get-WinOpsAuditTlsCertificate' {
         $result.Findings | Should -BeNullOrEmpty
     }
 
-    It 'flags a server that does not send its intermediate, even when this computer has it (CRT-003)' {
+    It 'flags a server that does not send its intermediate, even when this computer has it (@crt-003)' {
         $result = Get-WinOpsAuditTlsCertificate -ComputerName 127.0.0.1 -Port $servers.LeafOnly.Port -CertificateAuthority $pki.Authority
         $result.SentCount | Should -Be 0
         $result.ChainStatus | Should -Be 'MissingIntermediate'
@@ -280,7 +280,7 @@ Describe 'Get-WinOpsAuditTlsCertificate' {
         $result.Findings | Should -Be 'CRT-003'
     }
 
-    It 'does not claim a missing intermediate when the issuer is unknown here (CRT-003)' {
+    It 'does not claim a missing intermediate when the issuer is unknown here (@crt-003)' {
         # This computer is not told about that PKI: it cannot tell who lacks the certificate, so
         # it says so and reports no finding.
         $result = Get-WinOpsAuditTlsCertificate -ComputerName 127.0.0.1 -Port $servers.Unknown.Port
@@ -290,14 +290,14 @@ Describe 'Get-WinOpsAuditTlsCertificate' {
         $result.Findings | Should -BeNullOrEmpty
     }
 
-    It 'finds the chain of a self-signed certificate complete: there is nothing to send (CRT-003)' {
+    It 'finds the chain of a self-signed certificate complete: there is nothing to send (@crt-003)' {
         $result = Get-WinOpsAuditTlsCertificate -ComputerName 127.0.0.1 -Port $servers.SelfSigned.Port
         $result.SentCount | Should -Be 0
         $result.ChainStatus | Should -Be 'Complete'
         $result.Findings | Should -BeNullOrEmpty
     }
 
-    It 'flags a server whose certificate has expired (CRT-001)' {
+    It 'flags a server whose certificate has expired (@crt-001)' {
         $result = Get-WinOpsAuditTlsCertificate -ComputerName 127.0.0.1 -Port $servers.Expired.Port -CertificateAuthority $pki.Authority
         $result.Status | Should -Be 'Expired'
         $result.DaysLeft | Should -Be -56
@@ -381,7 +381,7 @@ Describe 'On a real Windows certificate store' -Skip:(-not $IsWindows) {
         $store.Dispose()
     }
 
-    It 'lists a certificate of CurrentUser\My that expires in ten days (CRT-001)' {
+    It 'lists a certificate of CurrentUser\My that expires in ten days (@crt-001)' {
         $found = @(Get-WinOpsAuditCertificate -StoreLocation CurrentUser -ExpiringInDays 10 |
                 Where-Object Thumbprint -EQ $added.Thumbprint)
         $found.Count | Should -Be 1

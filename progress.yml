@@ -1,79 +1,56 @@
-# The catalog of what WinOpsAudit will do, for roadmap-badges
-# (https://github.com/zxxdev/roadmap-badges). The badges are not connected yet: that comes when
-# roadmap-badges can read this file. Until then nothing here is turned into a percentage.
+# yaml-language-server: $schema=https://raw.githubusercontent.com/zxxdev/roadmap-badges/main/schema/progress.schema.json
 #
-# An item is done when its tests pass in CI (evidence: junit, matched by test name). Adding items
-# lowers the percentage, and that is fine; items are never removed to raise it: a dropped item
-# stays with `dropped:` and its reason.
+# The catalog of what WinOpsAudit sets out to do, for roadmap-badges
+# (https://github.com/zxxdev/roadmap-badges). CI reads it with the JUnit reports of the tests on
+# Linux and on Windows, and publishes the badges and the report on GitHub Pages.
+#
+# An item is done when at least one test is linked to it and all its linked tests pass. A test is
+# linked by a tag in its name: "@" and the item's id, in brackets in the text of its It, Context or
+# Describe block, such as Describe 'Get-WinOpsAuditUpdate (@cmdlet.update, @inv-001)'. A tag in a
+# Describe or Context links every test inside it. A Windows-only test is skipped on Linux and
+# passes on Windows, and a pass counts over a skip. A tag that matches no item fails CI.
+#
+# Adding items lowers the percentage, and that is fine; items are never removed to raise it: a
+# dropped item stays with `dropped:` and its reason.
 project: winops-audit
 areas:
   - id: cmdlets
-    title: Cmdlets with tests and help
-    evidence: junit
+    title: Cmdlets
     items:
-      - id: get-winopsauditrule
-        title: Get-WinOpsAuditRule
-        tests: ["Get-WinOpsAuditRule*"]
-      - id: get-winopsauditinventory
-        title: Inventory (hardware, system, update summary)
-        tests: ["Get-WinOpsAuditInventory*"]
-      - id: get-winopsauditupdate
-        title: Installed updates
-        tests: ["Get-WinOpsAuditUpdate*"]
-      - id: get-winopsauditsoftware
-        title: Installed software
-        tests: ["Get-WinOpsAuditSoftware*"]
-      - id: get-winopsauditcertificate
-        title: Certificates in the local stores (expiry, algorithm)
-        tests: ["Get-WinOpsAuditCertificate*"]
-      - id: get-winopsaudittlscertificate
-        title: Certificates that TLS servers present (expiry, algorithm, chain)
-        tests: ["Get-WinOpsAuditTlsCertificate*"]
-      - id: get-winopsauditfolderpermission
-        title: Folder permissions (NTFS)
-        tests: ["Get-WinOpsAuditFolderPermission*"]
-      - id: get-winopsauditaccount
-        title: Active Directory accounts and groups
-        tests: ["Get-WinOpsAuditAccount*"]
-      - id: export-winopsauditreport
-        title: Reports (HTML, CSV, JSON)
-        tests: ["Export-WinOpsAuditReport*"]
-      - id: compare-winopsauditreport
-        title: Compare two runs
-        tests: ["Compare-WinOpsAuditReport*"]
+      - { id: cmdlet.rule, title: "Get-WinOpsAuditRule: the rules the module knows", evidence: junit }
+      - { id: cmdlet.inventory, title: "Get-WinOpsAuditInventory: hardware, system, update summary", evidence: junit }
+      - { id: cmdlet.update, title: "Get-WinOpsAuditUpdate: installed updates", evidence: junit }
+      - { id: cmdlet.software, title: "Get-WinOpsAuditSoftware: installed software", evidence: junit }
+      - { id: cmdlet.certificate, title: "Get-WinOpsAuditCertificate: certificates in the local stores", evidence: junit }
+      - { id: cmdlet.tls-certificate, title: "Get-WinOpsAuditTlsCertificate: certificates that TLS servers present", evidence: junit }
+      - { id: cmdlet.folder-permission, title: "Get-WinOpsAuditFolderPermission: folder permissions (NTFS)", evidence: junit }
+      - { id: cmdlet.account, title: "Get-WinOpsAuditAccount: Active Directory accounts and groups", evidence: junit }
+      - { id: cmdlet.export-report, title: "Export-WinOpsAuditReport: reports in HTML, CSV and JSON", evidence: junit }
+      - { id: cmdlet.compare-report, title: "Compare-WinOpsAuditReport: what changed between two runs", evidence: junit }
 
+  # The ids are the rule ids in lowercase, because roadmap-badges ids are lowercase.
   - id: rules
-    title: Audit rules with a positive and a negative case
-    evidence: junit
+    title: Audit rules
     items:
-      - { id: INV-001, title: "Hardware, operating system and installed updates", tests: ["*(INV-001)*"] }
-      - { id: INV-002, title: "Installed software, from the uninstall registry keys", tests: ["*(INV-002)*"] }
-      - { id: CRT-001, title: "Certificate expires within the warning window", tests: ["*(CRT-001)*"] }
-      - { id: CRT-002, title: "Weak signature algorithm or key size", tests: ["*(CRT-002)*"] }
-      - { id: CRT-003, title: "Server does not send its full chain", tests: ["*(CRT-003)*"] }
-      - { id: ACL-001, title: "Inheritance broken on a folder", tests: ["*(ACL-001)*"] }
-      - { id: ACL-002, title: "Permission granted to a user instead of a group", tests: ["*(ACL-002)*"] }
-      - { id: ACL-003, title: "Full control granted where modify would do", tests: ["*(ACL-003)*"] }
-      - { id: AD-001, title: "Account not used for a long time", tests: ["*(AD-001)*"] }
-      - { id: AD-002, title: "Password set never to expire on a person's account", tests: ["*(AD-002)*"] }
-      - { id: AD-003, title: "Member of a privileged group, nested groups included", tests: ["*(AD-003)*"] }
-      - { id: AD-004, title: "Trusted for unconstrained delegation", tests: ["*(AD-004)*"] }
+      - { id: inv-001, title: "INV-001 Hardware, operating system and installed updates", evidence: junit }
+      - { id: inv-002, title: "INV-002 Installed software, from the uninstall registry keys", evidence: junit }
+      - { id: crt-001, title: "CRT-001 Certificate expires within the warning window", evidence: junit }
+      - { id: crt-002, title: "CRT-002 Weak signature algorithm or key size", evidence: junit }
+      - { id: crt-003, title: "CRT-003 Server does not send its full chain", evidence: junit }
+      - { id: acl-001, title: "ACL-001 Inheritance broken on a folder", evidence: junit }
+      - { id: acl-002, title: "ACL-002 Permission granted to a user instead of a group", evidence: junit }
+      - { id: acl-003, title: "ACL-003 Full control granted where modify would do", evidence: junit }
+      - { id: ad-001, title: "AD-001 Account not used for a long time", evidence: junit }
+      - { id: ad-002, title: "AD-002 Password set never to expire on a person's account", evidence: junit }
+      - { id: ad-003, title: "AD-003 Member of a privileged group, nested groups included", evidence: junit }
+      - { id: ad-004, title: "AD-004 Trusted for unconstrained delegation", evidence: junit }
 
   # The test lab runs on Linux only (Windows runners cannot run Linux containers): its evidence is
   # the test report of the Linux job.
   - id: lab
-    title: Test lab, a Samba domain with problems sown on purpose
-    evidence: junit
+    title: Test lab
     items:
-      - id: lab-manifest
-        title: Every problem sown has a healthy twin that no rule may report
-        tests: ["The lab manifest.*"]
-      - id: lab-connection
-        title: Read over LDAPS only, by a normal user, in pages
-        tests: ["The test lab.Connection.*"]
-      - id: lab-seeded
-        title: Every object in the directory as the manifest says
-        tests: ["The test lab.Seeded objects.*"]
-      - id: lab-audit
-        title: The audit finds what was sown, and nothing else
-        tests: ["The test lab.Audit.*"]
+      - { id: lab.manifest, title: "Every problem sown has a healthy twin that no rule may report", evidence: junit }
+      - { id: lab.connection, title: "Read over LDAPS only, by a normal user, in pages", evidence: junit }
+      - { id: lab.seeded, title: "Every object in the directory as the manifest says", evidence: junit }
+      - { id: lab.audit, title: "The audit finds what was sown, and nothing else", evidence: junit }

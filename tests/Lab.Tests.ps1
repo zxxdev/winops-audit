@@ -48,7 +48,7 @@ AfterAll {
     Remove-Module WinOpsAudit -ErrorAction Ignore
 }
 
-Describe 'The lab manifest' {
+Describe 'The lab manifest (@lab.manifest)' {
     It 'sows only problems that the Active Directory rules of the catalog look for' {
         $known = (Get-WinOpsAuditRule -Area ActiveDirectory).Id
         $sown = @($objects | ForEach-Object { $_['expect'] }) | Sort-Object -Unique
@@ -145,7 +145,7 @@ Describe 'The test lab' -Tag 'Lab' {
         }
     }
 
-    Context 'Connection' {
+    Context 'Connection (@lab.connection)' {
         It 'answers over LDAPS with the certificate checked against the lab CA' {
             $connection | Should -BeOfType [System.DirectoryServices.Protocols.LdapConnection]
             $connection.SessionOptions.SecureSocketLayer | Should -BeTrue
@@ -205,7 +205,7 @@ Describe 'The test lab' -Tag 'Lab' {
         }
     }
 
-    Context 'Seeded objects' {
+    Context 'Seeded objects (@lab.seeded)' {
         It 'user <name> is where the manifest says, with what it says' -ForEach $seed.users {
             $entry = $account[$name]
             $entry | Should -Not -BeNullOrEmpty
@@ -254,7 +254,7 @@ Describe 'The test lab' -Tag 'Lab' {
 
     # Get-WinOpsAuditAccount over the whole domain, built-in objects included, as the reader
     # account. Every finding must be one the manifest expects: one more is a false positive.
-    Context 'Audit' {
+    Context 'Audit (@lab.audit)' {
         BeforeAll {
             $audit = @{
                 Server                      = $lab.server
@@ -292,34 +292,34 @@ Describe 'The test lab' -Tag 'Lab' {
             $found | Where-Object { $_ -like "$Name *" } | Should -BeNullOrEmpty
         }
 
-        It 'gives the path through the nested groups (AD-003)' {
+        It 'gives the path through the nested groups (@ad-003)' {
             $nora = $findings | Where-Object { $_.Identity -eq 'nora.nested' }
             $nora.Evidence.Group | Should -Be 'Domain Admins'
             $nora.Evidence.Path | Should -Be 'Lab-Helpdesk-Leads > Lab-IT-Admins > Domain Admins'
             $nora.Evidence.Via | Should -Be 'Member'
         }
 
-        It 'finds the domain admin through the primary group, whom the in-chain search of the server misses (AD-003)' {
+        It 'finds the domain admin through the primary group, whom the in-chain search of the server misses (@ad-003)' {
             $paul = $findings | Where-Object { $_.Identity -eq 'paul.primary' }
             $paul.Evidence.Group | Should -Be 'Domain Admins'
             $paul.Evidence.Via | Should -Be 'PrimaryGroup'
             $inChain | Should -Not -Contain 'paul.primary'
         }
 
-        It 'finds every account the in-chain search of the server finds, and only adds the primary group (AD-003)' {
+        It 'finds every account the in-chain search of the server finds, and only adds the primary group (@ad-003)' {
             $reported = @($findings | Where-Object Rule -EQ 'AD-003' | ForEach-Object Identity | Sort-Object -Unique)
             $inChain | Should -Not -BeNullOrEmpty
             $inChain | Should -BeIn $reported
             $reported | Where-Object { $_ -notin $inChain } | Should -Be 'paul.primary'
         }
 
-        It 'reports the built-in Administrator once for each privileged group it is in (AD-003)' {
+        It 'reports the built-in Administrator once for each privileged group it is in (@ad-003)' {
             $administrator = @($findings | Where-Object { $_.Identity -eq 'Administrator' })
             $administrator.Evidence.Group | Should -Be 'Administrators', 'Domain Admins', 'Enterprise Admins', 'Schema Admins'
             $administrator.Evidence.Via | Sort-Object -Unique | Should -Be 'Member'
         }
 
-        It 'reads the dates of the lab as they were sown (AD-001)' {
+        It 'reads the dates of the lab as they were sown (@ad-001)' {
             $oscar = $findings | Where-Object { $_.Identity -eq 'oscar.old' }
             $oscar.Evidence.DaysUnused | Should -BeIn 399, 400
             $oscar.Evidence.NeverSignedIn | Should -BeFalse

@@ -197,7 +197,7 @@ Describe 'Active Directory rules' {
             }
         }
 
-        It 'flags an account last used 120 days ago, with a threshold of 90 (AD-001)' {
+        It 'flags an account last used 120 days ago, with a threshold of 90 (@ad-001)' {
             $findings = Get-Inactive -Account (New-TestEntry -Name 'oscar.old' -LastLogonDaysAgo 120)
             $findings.Count | Should -Be 1
             $findings[0].Rule | Should -Be 'AD-001'
@@ -209,22 +209,22 @@ Describe 'Active Directory rules' {
             $findings[0].Detail | Should -Match '^Not used for 120 days: .* on 2026-08-03, and that date can be up to 14 days behind'
         }
 
-        It 'does not flag an account used 30 days ago (AD-001)' {
+        It 'does not flag an account used 30 days ago (@ad-001)' {
             Get-Inactive -Account (New-TestEntry -Name 'anna.recent' -LastLogonDaysAgo 30) | Should -BeNullOrEmpty
         }
 
-        It 'flags an account last used exactly as many days ago as the threshold (AD-001)' {
+        It 'flags an account last used exactly as many days ago as the threshold (@ad-001)' {
             (Get-Inactive -Account (New-TestEntry -Name 'edge' -LastLogonDaysAgo 90)).Count | Should -Be 1
             Get-Inactive -Account (New-TestEntry -Name 'edge' -LastLogonDaysAgo 89.9) | Should -BeNullOrEmpty
         }
 
-        It 'follows the threshold it is given (AD-001)' {
+        It 'follows the threshold it is given (@ad-001)' {
             Get-Inactive -Account (New-TestEntry -Name 'oscar.old' -LastLogonDaysAgo 120) -Days 180 | Should -BeNullOrEmpty
             @(Get-Inactive -Account (New-TestEntry -Name 'anna.recent' -LastLogonDaysAgo 30) -Days 20).Count | Should -Be 1
             (Get-Inactive -Account (New-TestEntry -Name 'anna.recent' -LastLogonDaysAgo 1) -Days 1).Detail | Should -Match '^Not used for 1 day: '
         }
 
-        It 'flags an account that never signed in and was created a year ago, as never used (AD-001)' {
+        It 'flags an account that never signed in and was created a year ago, as never used (@ad-001)' {
             $findings = Get-Inactive -Account (New-TestEntry -Name 'never' -CreatedDaysAgo 365)
             $findings.Count | Should -Be 1
             $findings[0].Evidence.NeverSignedIn | Should -BeTrue
@@ -234,30 +234,30 @@ Describe 'Active Directory rules' {
             $findings[0].Detail | Should -Be 'Never signed in, and created 365 days ago, on 2025-12-01.'
         }
 
-        It 'does not flag an account that never signed in and was created yesterday (AD-001)' {
+        It 'does not flag an account that never signed in and was created yesterday (@ad-001)' {
             Get-Inactive -Account (New-TestEntry -Name 'new.hire' -CreatedDaysAgo 1) | Should -BeNullOrEmpty
         }
 
-        It 'takes a lastLogonTimestamp of 0 for never signed in (AD-001)' {
+        It 'takes a lastLogonTimestamp of 0 for never signed in (@ad-001)' {
             $entry = New-TestEntry -Name 'zero' -CreatedDaysAgo 365
             $entry.lastLogonTimestamp = [string[]]@('0')
             (Get-Inactive -Account $entry)[0].Evidence.NeverSignedIn | Should -BeTrue
         }
 
-        It 'reports an account that never signed in when the date it was created cannot be read (AD-001)' {
+        It 'reports an account that never signed in when the date it was created cannot be read (@ad-001)' {
             $findings = Get-Inactive -Account (New-TestEntry -Name 'unknown' -CreatedDaysAgo $null)
             $findings.Count | Should -Be 1
             $findings[0].Evidence.WhenCreated | Should -BeNullOrEmpty
             $findings[0].Detail | Should -Be 'Never signed in, and when it was created cannot be read.'
         }
 
-        It 'leaves out a disabled account, unless asked to include it (AD-001)' {
+        It 'leaves out a disabled account, unless asked to include it (@ad-001)' {
             $disabled = New-TestEntry -Name 'gone' -LastLogonDaysAgo 400 -Flags ($uac.Normal -bor $uac.Disabled)
             Get-Inactive -Account $disabled | Should -BeNullOrEmpty
             (Get-Inactive -Account $disabled -IncludeDisabled).Count | Should -Be 1
         }
 
-        It 'never flags Guest or krbtgt, found by their RID whatever their name (AD-001)' {
+        It 'never flags Guest or krbtgt, found by their RID whatever their name (@ad-001)' {
             $guest = New-TestEntry -Name 'Invitado' -Rid 501 -Flags ($uac.Normal -bor $uac.Disabled -bor $uac.NeverExpires)
             $tickets = New-TestEntry -Name 'tickets' -Rid 502 -Flags ($uac.Normal -bor $uac.Disabled)
             Get-Inactive -Account $guest, $tickets -IncludeDisabled | Should -BeNullOrEmpty
@@ -266,7 +266,7 @@ Describe 'Active Directory rules' {
             (Get-Inactive -Account $other -IncludeDisabled).Count | Should -Be 1
         }
 
-        It 'never flags a computer account, even when one is passed in (AD-001)' {
+        It 'never flags a computer account, even when one is passed in (@ad-001)' {
             Get-Inactive -Account (New-TestEntry -Name 'old01$' -Kind Computer -Flags $uac.Workstation -LastLogonDaysAgo 400) | Should -BeNullOrEmpty
         }
     }
@@ -279,7 +279,7 @@ Describe 'Active Directory rules' {
             }
         }
 
-        It 'flags a password that never expires on an account with no service principal name (AD-002)' {
+        It 'flags a password that never expires on an account with no service principal name (@ad-002)' {
             $findings = Get-NeverExpiring -Account (New-TestEntry -Name 'pat.forever' -Flags ($uac.Normal -bor $uac.NeverExpires) -PwdLastSetDaysAgo 400)
             $findings.Count | Should -Be 1
             $findings[0].Rule | Should -Be 'AD-002'
@@ -290,42 +290,42 @@ Describe 'Active Directory rules' {
             $findings[0].Detail | Should -Match "taken for a person's\. It was last set 400 days ago, on 2025-10-27\.$"
         }
 
-        It 'says today, and 1 day, in plain words (AD-002)' {
+        It 'says today, and 1 day, in plain words (@ad-002)' {
             $today = Get-NeverExpiring -Account (New-TestEntry -Name 'pat.new' -Flags ($uac.Normal -bor $uac.NeverExpires) -PwdLastSetDaysAgo 0)
             $today.Detail | Should -Match 'It was last set today, on 2026-12-01\.$'
             $yesterday = Get-NeverExpiring -Account (New-TestEntry -Name 'pat.new' -Flags ($uac.Normal -bor $uac.NeverExpires) -PwdLastSetDaysAgo 1)
             $yesterday.Detail | Should -Match 'It was last set 1 day ago, on 2026-11-30\.$'
         }
 
-        It 'does not flag the same flag on an account with a service principal name (AD-002)' {
+        It 'does not flag the same flag on an account with a service principal name (@ad-002)' {
             $service = New-TestEntry -Name 'svc-backup' -Flags ($uac.Normal -bor $uac.NeverExpires) -ServicePrincipalName 'backup/app01.contoso.test'
             Get-NeverExpiring -Account $service | Should -BeNullOrEmpty
         }
 
-        It 'does not flag a password that expires (AD-002)' {
+        It 'does not flag a password that expires (@ad-002)' {
             Get-NeverExpiring -Account (New-TestEntry -Name 'anna.recent') | Should -BeNullOrEmpty
         }
 
-        It 'leaves out a disabled account unless asked, and never Guest (AD-002)' {
+        It 'leaves out a disabled account unless asked, and never Guest (@ad-002)' {
             $disabled = New-TestEntry -Name 'gone' -Flags ($uac.Normal -bor $uac.NeverExpires -bor $uac.Disabled)
             $guest = New-TestEntry -Name 'Guest' -Rid 501 -Flags ($uac.Normal -bor $uac.NeverExpires -bor $uac.Disabled)
             Get-NeverExpiring -Account $disabled, $guest | Should -BeNullOrEmpty
             (Get-NeverExpiring -Account $disabled, $guest -IncludeDisabled).Account.Name | Should -Be 'gone'
         }
 
-        It 'gives no date when the password must be changed at the next sign-in (AD-002)' {
+        It 'gives no date when the password must be changed at the next sign-in (@ad-002)' {
             $findings = Get-NeverExpiring -Account (New-TestEntry -Name 'reset' -Flags ($uac.Normal -bor $uac.NeverExpires))
             $findings[0].Evidence.PasswordLastSet | Should -BeNullOrEmpty
             $findings[0].Detail | Should -Match "taken for a person's\.$"
         }
 
-        It 'never flags a computer account, even when one is passed in (AD-002)' {
+        It 'never flags a computer account, even when one is passed in (@ad-002)' {
             Get-NeverExpiring -Account (New-TestEntry -Name 'app02$' -Kind Computer -Flags ($uac.Workstation -bor $uac.NeverExpires)) | Should -BeNullOrEmpty
         }
     }
 
     Context 'Members of the privileged groups' {
-        It 'flags a member through two nested groups, with the path (AD-003)' {
+        It 'flags a member through two nested groups, with the path (@ad-003)' {
             $nora = New-TestEntry -Name 'nora.nested' -Rid 1101
             $findings = Get-MemberFinding -Privileged $group.DomainAdmins -Members @{
                 'Domain Admins'      = $group.ITAdmins
@@ -342,7 +342,7 @@ Describe 'Active Directory rules' {
             $findings[0].Detail | Should -Be 'In Domain Admins through nested groups: Lab-Helpdesk-Leads > Lab-IT-Admins > Domain Admins.'
         }
 
-        It 'flags a member through the primary group only, who is in no member list (AD-003)' {
+        It 'flags a member through the primary group only, who is in no member list (@ad-003)' {
             $paul = New-TestEntry -Name 'paul.primary' -Rid 1102 -PrimaryGroupId 512
             $findings = Get-MemberFinding -Privileged $group.DomainAdmins -Members @{ 'Domain Admins' = $paul }
             $findings.Count | Should -Be 1
@@ -351,7 +351,7 @@ Describe 'Active Directory rules' {
             $findings[0].Detail | Should -Match '^Domain Admins is its primary group'
         }
 
-        It 'flags a primary group that is itself inside a privileged group (AD-003)' {
+        It 'flags a primary group that is itself inside a privileged group (@ad-003)' {
             $user = New-TestEntry -Name 'ivan.it' -Rid 1103 -PrimaryGroupId 1201
             $findings = Get-MemberFinding -Privileged $group.DomainAdmins -Members @{
                 'Domain Admins' = $group.ITAdmins
@@ -362,7 +362,7 @@ Describe 'Active Directory rules' {
             $findings[0].Detail | Should -Be 'Lab-IT-Admins is its primary group, and that group is in Domain Admins: Lab-IT-Admins > Domain Admins.'
         }
 
-        It 'does not flag the members of groups that are not in a privileged one (AD-003)' {
+        It 'does not flag the members of groups that are not in a privileged one (@ad-003)' {
             $nick = New-TestEntry -Name 'nick.normal' -Rid 1104
             $admin = New-TestEntry -Name 'Administrator' -Rid 500 -Ou 'CN=Users'
             $findings = Get-MemberFinding -Privileged $group.DomainAdmins -Members @{
@@ -373,7 +373,7 @@ Describe 'Active Directory rules' {
             $findings[0].Detail | Should -Be 'A direct member of Domain Admins.'
         }
 
-        It 'goes through two groups that contain each other without going round forever (AD-003)' {
+        It 'goes through two groups that contain each other without going round forever (@ad-003)' {
             $penny = New-TestEntry -Name 'penny.plain' -Rid 1105
             $findings = Get-MemberFinding -Privileged $group.DomainAdmins -Members @{
                 'Domain Admins' = $group.LoopA
@@ -384,7 +384,7 @@ Describe 'Active Directory rules' {
             $findings[0].Evidence.Path | Should -Be 'Lab-Loop-A > Domain Admins'
         }
 
-        It 'reports the members of a privileged group inside another one at the inner group only (AD-003)' {
+        It 'reports the members of a privileged group inside another one at the inner group only (@ad-003)' {
             $admin = New-TestEntry -Name 'Administrator' -Rid 500 -Ou 'CN=Users'
             $nora = New-TestEntry -Name 'nora.nested' -Rid 1101
             $findings = Get-MemberFinding -Privileged $group.Administrators, $group.DomainAdmins -Members @{
@@ -395,7 +395,7 @@ Describe 'Active Directory rules' {
                 Should -Be 'Administrator in Administrators', 'nora.nested in Domain Admins'
         }
 
-        It 'gives one finding per privileged group, each by the shortest path (AD-003)' {
+        It 'gives one finding per privileged group, each by the shortest path (@ad-003)' {
             $admin = New-TestEntry -Name 'Administrator' -Rid 500 -Ou 'CN=Users'
             $findings = Get-MemberFinding -Privileged $group.DomainAdmins, $group.BackupOps -Members @{
                 'Domain Admins'    = $group.ITAdmins, $admin
@@ -406,7 +406,7 @@ Describe 'Active Directory rules' {
                 Should -Be 'Domain Admins: Domain Admins', 'Backup Operators: Backup Operators'
         }
 
-        It 'reports computers too, and leaves out disabled accounts unless asked (AD-003)' {
+        It 'reports computers too, and leaves out disabled accounts unless asked (@ad-003)' {
             $server = New-TestEntry -Name 'srv01$' -Kind Computer -Rid 1400 -Flags $uac.Workstation
             $dave = New-TestEntry -Name 'dave.disabled' -Rid 1106 -Flags ($uac.Normal -bor $uac.Disabled)
             $members = @{ 'Domain Admins' = $server, $dave }
@@ -417,12 +417,12 @@ Describe 'Active Directory rules' {
                 Should -Be 'dave.disabled', 'srv01$'
         }
 
-        It 'does not report members that are not accounts, such as contacts (AD-003)' {
+        It 'does not report members that are not accounts, such as contacts (@ad-003)' {
             $contact = New-TestEntry -Name 'Supplier' -Kind Contact
             Get-MemberFinding -Privileged $group.DomainAdmins -Members @{ 'Domain Admins' = $contact } | Should -BeNullOrEmpty
         }
 
-        It 'finds nothing when the domain has none of the privileged groups (AD-003)' {
+        It 'finds nothing when the domain has none of the privileged groups (@ad-003)' {
             Get-MemberFinding -Privileged @() -Members @{} | Should -BeNullOrEmpty
         }
     }
@@ -435,7 +435,7 @@ Describe 'Active Directory rules' {
             }
         }
 
-        It 'flags a computer trusted for unconstrained delegation (AD-004)' {
+        It 'flags a computer trusted for unconstrained delegation (@ad-004)' {
             $findings = Get-Delegation -Account (New-TestEntry -Name 'app01$' -Kind Computer -Flags ($uac.Workstation -bor $uac.Delegation))
             $findings.Count | Should -Be 1
             $findings[0].Rule | Should -Be 'AD-004'
@@ -445,21 +445,21 @@ Describe 'Active Directory rules' {
             $findings[0].Detail | Should -Match '^Trusted for unconstrained delegation'
         }
 
-        It 'does not flag a domain controller, which has it by design (AD-004)' {
+        It 'does not flag a domain controller, which has it by design (@ad-004)' {
             Get-Delegation -Account (New-TestEntry -Name 'DC1$' -Kind Computer -Flags ($uac.ServerTrust -bor $uac.Delegation)) |
                 Should -BeNullOrEmpty
         }
 
-        It 'flags a user account trusted for unconstrained delegation too (AD-004)' {
+        It 'flags a user account trusted for unconstrained delegation too (@ad-004)' {
             $findings = Get-Delegation -Account (New-TestEntry -Name 'svc-web' -Flags ($uac.Normal -bor $uac.Delegation))
             $findings[0].Account.ObjectClass | Should -Be 'User'
         }
 
-        It 'does not flag a server without it (AD-004)' {
+        It 'does not flag a server without it (@ad-004)' {
             Get-Delegation -Account (New-TestEntry -Name 'web01$' -Kind Computer -Flags $uac.Workstation) | Should -BeNullOrEmpty
         }
 
-        It 'leaves out a disabled account unless asked (AD-004)' {
+        It 'leaves out a disabled account unless asked (@ad-004)' {
             $old = New-TestEntry -Name 'old01$' -Kind Computer -Flags ($uac.Workstation -bor $uac.Delegation -bor $uac.Disabled)
             Get-Delegation -Account $old | Should -BeNullOrEmpty
             (Get-Delegation -Account $old -IncludeDisabled).Count | Should -Be 1
@@ -467,7 +467,7 @@ Describe 'Active Directory rules' {
     }
 }
 
-Describe 'Get-WinOpsAuditAccount' {
+Describe 'Get-WinOpsAuditAccount (@cmdlet.account)' {
     BeforeAll {
         # A small directory: one finding for each rule.
         $rootDse = [pscustomobject]@{ DistinguishedName = ''; defaultNamingContext = [string[]]@('DC=contoso,DC=test') }
