@@ -23,6 +23,18 @@ The PNG file to write. Its folder must exist.
 .PARAMETER ColorScheme
 Light or Dark: the colour scheme the page is told the system uses. The report follows it.
 
+.PARAMETER Width
+The width of the page, in CSS pixels. 1024 by default: a README column is 830 to 1012 pixels
+wide, so the report's text keeps close to its own size there.
+
+.PARAMETER Height
+The height of the picture, in CSS pixels. Chrome takes what fits in the window, so give the height
+of the report's content to show all of it.
+
+.PARAMETER Scale
+Device pixels per CSS pixel. 2 by default, so the text stays sharp on high-density screens: a page
+1024 wide makes a picture 2048 pixels wide.
+
 .PARAMETER Chrome
 Chrome or Chromium. By default, $env:CHROME_BIN (set on the GitHub runners), then google-chrome
 or chromium on the PATH.
@@ -42,10 +54,13 @@ param(
     [string] $ColorScheme = 'Light',
 
     [ValidateRange(320, 3840)]
-    [int] $Width = 1280,
+    [int] $Width = 1024,
 
-    [ValidateRange(240, 2160)]
+    [ValidateRange(240, 4320)]
     [int] $Height = 800,
+
+    [ValidateRange(1, 3)]
+    [double] $Scale = 2,
 
     [string] $Chrome
 )
@@ -83,7 +98,7 @@ $arguments = @(
     '--host-resolver-rules=MAP * ~NOTFOUND'
     '--disable-gpu'
     '--hide-scrollbars'
-    '--force-device-scale-factor=1'
+    "--force-device-scale-factor=$($Scale.ToString([cultureinfo]::InvariantCulture))"
     "--blink-settings=preferredColorScheme=$scheme"
     "--window-size=$Width,$Height"
     "--screenshot=$picture"
