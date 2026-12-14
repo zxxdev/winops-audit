@@ -8,9 +8,9 @@ their pictures and publishes them on GitHub Pages with the progress badges, so t
 what the current code writes.
 
 Chrome runs with no window and its own empty profile, which is deleted afterwards. The report is
-a local file that loads nothing from elsewhere (its Content-Security-Policy forbids it), and
-Chrome's own requests in the background (updates of its components, first-run checks) are turned
-off. Chrome's sandbox is turned off as well, because
+a local file that loads nothing from elsewhere (its Content-Security-Policy forbids it). Chrome
+still makes requests of its own in the background, even with the switches that turn most of
+them off, so it is also told that no host name exists: nothing it asks for can be reached. Chrome's sandbox is turned off as well, because
 Ubuntu 24.04 and later refuse it to programs outside their own packages; that is safe only for a
 file like this, which the module wrote itself.
 
@@ -80,6 +80,7 @@ $arguments = @(
     '--disable-component-update'
     '--no-first-run'
     '--no-default-browser-check'
+    '--host-resolver-rules=MAP * ~NOTFOUND'
     '--disable-gpu'
     '--hide-scrollbars'
     '--force-device-scale-factor=1'
