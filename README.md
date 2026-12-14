@@ -1,8 +1,9 @@
 # WinOpsAudit
 
 **Read-only audits for Windows administrators, as a PowerShell 7 module:** inventory, certificates
-about to expire, folder permissions and Active Directory accounts. Every cmdlet returns objects you
-can filter, export and compare, and nothing is ever changed.
+about to expire, folder permissions and Active Directory accounts, and the inventory of many
+computers at once over WinRM. Every cmdlet returns objects you can filter, export and compare, and
+nothing is ever changed.
 
 [![CI](https://github.com/zxxdev/winops-audit/actions/workflows/ci.yml/badge.svg)](https://github.com/zxxdev/winops-audit/actions/workflows/ci.yml)
 [![Progress](https://zxxdev.github.io/winops-audit/badge.svg)](https://zxxdev.github.io/winops-audit/)
@@ -19,8 +20,9 @@ push to `main` and pictured by Chrome with no window ([how](#progress-and-pictur
 
 > **Status: early.** The four areas work: the inventory, the certificates, the folder permissions
 > and the Active Directory accounts, and their results can be written as reports and compared
-> between two runs. Audits of many computers at once come next (see the
-> [roadmap](#limitations-and-roadmap)).
+> between two runs. The inventory can be read from many computers at once over WinRM, tested on
+> CI's runner but not yet against a real fleet. Version 1.0 on the PowerShell Gallery comes next
+> (see the [roadmap](#limitations-and-roadmap)).
 
 ## Contents
 
@@ -47,13 +49,14 @@ with read-only accounts.
 
 ## What it does
 
-Today: the inventory of the computer it runs on, its certificates and those of TLS servers, the
-permissions of a folder tree, the accounts of an Active Directory domain, and the catalog of audit
-rules; and, for any of them, a report and the changes between two runs.
+Today: the inventory of the computer it runs on or of many computers at once, its certificates and
+those of TLS servers, the permissions of a folder tree, the accounts of an Active Directory domain,
+and the catalog of audit rules; and, for any of them, a report and the changes between two runs.
 
 | Cmdlet | Returns |
 | --- | --- |
 | `Get-WinOpsAuditInventory` | One object for the computer: hardware, operating system, domain, how many updates and the date of the last one |
+| `Get-WinOpsAuditComputer` | One object per computer, audited over WinRM many at once: whether it answered, why not, and its inventory |
 | `Get-WinOpsAuditUpdate` | One object per installed update |
 | `Get-WinOpsAuditSoftware` | One object per installed program, read from the registry (never from `Win32_Product`) |
 | `Get-WinOpsAuditCertificate` | One object per certificate in the local stores: days left, algorithm, key and the rules it breaks |
@@ -292,6 +295,37 @@ And the same difference as an HTML report, from the latest push to `main`:
   <img src="https://zxxdev.github.io/winops-audit/screenshots/changes-light.png" width="1024" alt="The HTML report of the changes between two audits of the test lab: one finding added, AD-003 for nick.normal, now a direct member of Domain Admins, and one removed, AD-001 for oscar.old, an account not used for 400 days that was disabled.">
 </picture>
 
+### Many computers at once
+
+`Get-WinOpsAuditComputer` reads the same inventory from a list of computers over WinRM, with CIM:
+nothing is installed on them. Several run at the same time, never more than `-ThrottleLimit`
+(8 by default), and each has `-TimeoutSeconds` (60) from when its turn starts
+([ADR 0008](docs/adr/0008-many-computers-over-winrm.md)):
+
+```powershell
+Get-ADComputer -Filter * -SearchBase 'OU=Servers,DC=contoso,DC=test' |
+    Get-WinOpsAuditComputer -SecretName 'audit-reader' -ThrottleLimit 20 |
+    Export-WinOpsAuditReport -Path .\servers.html
+```
+
+Every computer gives one row, and the rows come as each one ends. A computer that fails never
+stops the others: its `Status` says what happened, and `Reason` the error.
+
+| Status | Means |
+| --- | --- |
+| `Ok` | The inventory was read; it is in the `Inventory` property |
+| `NoResponse` | Not reached: the name does not resolve, it is off, or WinRM does not listen |
+| `AccessDenied` | Reached, and it refused: wrong password, or an account without rights |
+| `TimedOut` | No result in time; it was left behind and the next one took its place |
+| `Error` | Anything else |
+
+The credential is a `PSCredential`, a secret in a
+[SecretManagement](https://github.com/PowerShell/SecretManagement) vault (`-SecretName`, read once
+before any computer is reached), or the current user's own logon. It is never turned into text.
+On CI's Windows runner, the step "Show audits over WinRM that answer, do not answer and refuse"
+audits the runner itself with the credential from a vault, a name that does not exist and a wrong
+password, and prints the three results.
+
 The full help of each cmdlet is in [docs/commands](docs/commands/WinOpsAudit/WinOpsAudit.md), and
 in PowerShell with `Get-Help <cmdlet> -Full`.
 
@@ -320,6 +354,7 @@ The module is not on the PowerShell Gallery yet: that is the 1.0 release.
 flowchart LR
     admin([Administrator]) --> cmd[WinOpsAudit cmdlets<br/>read-only]
     cmd --> inv[Inventory]
+    cmd --> many[Many computers<br/>over WinRM, in parallel] --> inv
     cmd --> crt[Certificates]
     cmd --> acl[Folder permissions]
     cmd --> ad[Active Directory]
@@ -342,9 +377,11 @@ A standard script module: the manifest says what it exports and what it needs, t
 one per file in `Public/`, and helpers that may change freely live in `Private/`. Each outside
 source has one private helper and only one: CIM, the registry, the certificate stores, the TLS
 connection, folder listings, folder permissions, account lookups and the directory, so the tests
-can replace them or, for TLS and the directory, point them at a test server. The help is
-written in Markdown and built into the file `Get-Help` reads, and a format file gives the objects
-their default tables. More in [docs/architecture.md](docs/architecture.md).
+can replace them or, for TLS and the directory, point them at a test server. Other computers
+are read through the same CIM helper, given a session to each one, and run side by side by one
+engine: a pool of runspaces of its own per call, with a limit and a timeout per computer. The help
+is written in Markdown and built into the file `Get-Help` reads, and a format file gives the
+objects their default tables. More in [docs/architecture.md](docs/architecture.md).
 
 ## The test lab
 
@@ -391,6 +428,7 @@ listed in [ADR 0005](docs/adr/0005-active-directory-tested-against-samba.md).
 | Active Directory over LDAP, not the `ActiveDirectory` module | The module only exists on Windows and needs a web service Samba does not have; LDAP works on both. |
 | [Privileged groups walked down, primary groups included](docs/adr/0006-privileged-groups-walked-down.md) | The server's own search through nested groups misses members through their primary group and gives no path; the path is what has to change. |
 | [Objects out, formatting only in the report layer](docs/adr/0007-format-only-in-the-report-layer.md) | Results can be filtered and passed on; one cmdlet writes them as HTML, CSV or JSON, and two runs are compared object by object, by key. |
+| [Many computers over WinRM, in a pool of runspaces of its own](docs/adr/0008-many-computers-over-winrm.md) | CIM needs nothing installed on the computers. `Start-ThreadJob`'s limit is shared by the whole session, and `ForEach-Object -Parallel` has no timeout per computer; a pool per call has both. |
 | PowerShell 7 only | Runs on Windows and Linux, so the logic is tested on both; Windows PowerShell 5.1 no longer evolves. |
 | Help written in Markdown | Reviewed like any other change; [PlatyPS](https://github.com/PowerShell/platyPS) builds it into the help file. |
 
@@ -422,6 +460,14 @@ Every pull request runs `./build.ps1` on **Linux and Windows**:
   healthy twins, and nothing else; AD-003 is also checked against the server's own search through
   nested groups. If the lab is not running, those tests fail and say how to start it; they are
   never skipped. Windows runners cannot run Linux containers, so there CI runs with `-NoLab`.
+- **Many computers, real and made up.** The engine that audits computers side by side is tested on
+  Linux and Windows with made-up work: ten targets with a limit of three never run more than three
+  at once and do reach three; a target that never ends is cut off at its timeout while the others
+  finish; a failure, a name that does not resolve and a refusal each get their own status; results
+  come as each target ends; and with `-Verbose` the password appears nowhere. On Windows, CI turns
+  WinRM on in its runner, adds a local administrator with a random password kept in a SecretStore
+  vault, and the runner audits itself over WinRM: one that answers, one that does not and one that
+  refuses. No test reaches a real fleet.
 - **Rules that read nothing.** The Active Directory rules judge entries they are given, so the
   unit tests feed them prepared accounts and groups (loops, a primary group inside a nested group,
   disabled accounts, Guest and krbtgt) on any system, with a fixed clock.
@@ -435,7 +481,7 @@ Every pull request runs `./build.ps1` on **Linux and Windows**:
 ### Progress and pictures made by CI
 
 The progress badge is not typed by hand. [progress.yml](progress.yml) lists what the module sets
-out to do: its cmdlets, its audit rules and the parts of the test lab. Each test names the items
+out to do: its cmdlets, its audit rules, the parts of the test lab and the remote audit. Each test names the items
 it proves with a tag in brackets, such as `(@inv-001)`, in the text of its `It`, `Context` or
 `Describe` block. After the tests, CI reads the catalog with the test results of Linux and of
 Windows through [roadmap-badges](https://github.com/zxxdev/roadmap-badges). An item is done when
@@ -459,7 +505,10 @@ So they always show what the current code writes.
 ```
 
 `Bootstrap` installs the tools pinned in `build/requirements.psd1` (Pester, PSScriptAnalyzer,
-PlatyPS) for the current user. `LabUp` needs Docker with Linux containers. See
+PlatyPS, and SecretManagement with SecretStore for the WinRM tests) for the current user. `LabUp`
+needs Docker with Linux containers. The tests tagged Remote audit the computer itself over WinRM
+and only run with `-Remote`, after `RemoteUp`, which turns WinRM on and adds a local administrator:
+it refuses to run anywhere but on a GitHub Actions runner, which is thrown away after the job. See
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ```text
@@ -476,6 +525,9 @@ build.ps1            the build, the same locally and in CI
 - **Read-only by design**, and a test enforces it.
 - **No credentials in code or output.** `Get-WinOpsAuditAccount` takes a `PSCredential`, or signs in
   as the user running it; never a password as text, and the password only travels inside TLS.
+  `Get-WinOpsAuditComputer` takes a `PSCredential` or reads one from a SecretManagement vault, and
+  hands it to its runspaces as the same object, never as text. A test reads the syntax tree of
+  the code and fails if it ever makes a password out of text or reads one out as text.
 - **A lab, never a real company.** The examples use made-up names such as `contoso.test`. The
   Active Directory code is tested against a disposable Samba domain with synthetic data
   ([the test lab](#the-test-lab)). Its passwords are made when it starts and never written to the
@@ -492,7 +544,12 @@ Report vulnerabilities privately: see [SECURITY.md](SECURITY.md).
 
 ## Limitations and roadmap
 
-- The inventory reads the computer it runs on; other computers come with the "At scale" step.
+- `Get-WinOpsAuditComputer` has been tested on CI's runner auditing itself, not against a real
+  fleet: no domain (so no Kerberos), no firewall or slow link between computers, no computer that
+  really runs out of time ([ADR 0008](docs/adr/0008-many-computers-over-winrm.md)). It reads only
+  the inventory; the other audits still run on one computer, or against one server, at a time. It
+  needs WinRM on the computers, and outside a domain, the computers in WinRM's TrustedHosts. Each
+  computer is reached from the console directly, never from one server to another.
 - `Get-WinOpsAuditUpdate` lists what `Win32_QuickFixEngineering` knows: updates of Windows itself,
   not of other products such as Office, nor Defender's definitions.
 - `Get-WinOpsAuditSoftware` does not list Store apps, nor programs installed only for users who
@@ -509,8 +566,8 @@ Report vulnerabilities privately: see [SECURITY.md](SECURITY.md).
   links and other reparse points (DFS links, OneDrive folders) are skipped with a warning.
   Accounts are looked up on the computer running it: on another server's path (`\\fs01\Finance`),
   that server's local accounts come out as Unknown and ACL-002 misses them; the same happens to
-  domain accounts if no domain controller answers. Looking them up on the server itself comes with
-  the "At scale" step.
+  domain accounts if no domain controller answers. Looking them up on the server itself is not
+  done yet.
 - 64-bit Windows only (Windows 11 and every Windows Server since 2008 R2 are). Windows PowerShell
   5.1 is not supported.
 - The Active Directory rules read the directory over LDAPS; they will not use Microsoft's
@@ -534,7 +591,6 @@ Report vulnerabilities privately: see [SECURITY.md](SECURITY.md).
 
 | Next | What |
 | --- | --- |
-| At scale | Many computers in parallel, with a limit and a timeout |
 | 1.0 | Published on the PowerShell Gallery |
 
 ## License

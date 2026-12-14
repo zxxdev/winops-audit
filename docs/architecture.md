@@ -28,7 +28,7 @@ flowchart LR
   table, a CSV or input for another script.
 - **Read-only.** No cmdlet changes what it audits ([ADR 0001](adr/0001-read-only-module.md)); the
   only file written is the report `Export-WinOpsAuditReport` is asked for.
-- **Default views.** `WinOpsAudit.Format.ps1xml` says which columns the software, update,
+- **Default views.** `WinOpsAudit.Format.ps1xml` says which columns the software, update, computer,
   certificate and folder permission objects show in a table. It changes how they look, not what they hold.
 
 ## The inventory
@@ -209,6 +209,42 @@ flowchart LR
   the first one with its key (changed if any property that counts differs), or is added. What is
   left in the queues was removed. The changes are objects too, so they make a report of their own.
 
+## Many computers
+
+```mermaid
+flowchart LR
+    cmd[Get-WinOpsAuditComputer] -->|-SecretName| sec[Get-SecretCredential<br/>Get-Secret, once]
+    cmd --> engine[Get-ParallelResult<br/>a pool of runspaces per call]
+    engine -->|one runspace per computer,<br/>at most ThrottleLimit| remote[Get-RemoteInventory]
+    remote -->|New-CimSession over WinRM| inv[Get-WinOpsAuditInventory -CimSession]
+    inv --> cim[Get-CimData]
+    engine -->|error| why[ConvertTo-TargetFailure<br/>NoResponse, AccessDenied, TimedOut, Error]
+    engine -->|as each one ends| rows([one row per computer])
+```
+
+- **The engine knows nothing of computers.** `Get-ParallelResult` takes a list of targets and a
+  script block, and gives one result per target: its status, its reason, when it started, how
+  long it took and what the work returned. The tests drive it with made-up work on any system.
+- **A pool of its own, per call** ([ADR 0008](adr/0008-many-computers-over-winrm.md)). The engine
+  makes a `RunspacePool` with the module loaded in it and closes it at the end, so the limit
+  belongs to that call. It starts the next target only when one ends, which is what gives each
+  target its own timeout. It waits on all of them at once in slices of at most 200 ms, so Ctrl+C
+  and `Select-Object -First` stop it, and whatever is still running is stopped with it.
+- **The work runs inside the module.** A script block belongs to the runspace that made it, so the
+  work travels as text and is made again in each runspace, bound to the module there: the private
+  helpers are visible to it, and nothing has to be exported for it.
+- **A timeout that does not wait.** A target that runs out of time is told to stop and left
+  behind; the pool grows by one so it does not take a place. WinRM's own operation timeout, set to
+  the same number of seconds, ends the call underneath.
+- **Why it failed, from the error itself.** `ConvertTo-TargetFailure` reads the error category,
+  the .NET exceptions inside it and the Windows error codes (HRESULT), never the message text,
+  which changes with the language of Windows.
+- **The same inventory.** `Get-WinOpsAuditInventory` and `Get-WinOpsAuditUpdate` take a
+  `-CimSession`, which `Get-CimData` passes to `Get-CimInstance`. Without it, they read this
+  computer, as before.
+- **The credential, as an object.** It reaches each runspace by reference, in the same process.
+  SecretManagement is looked for only when `-SecretName` is used, so the module does not need it.
+
 ## The build
 
 ```mermaid
@@ -217,10 +253,14 @@ flowchart LR
     src[src/] -->|Lint| psa[PSScriptAnalyzer]
     src -->|Test| pester[Pester: results + coverage]
     lab[lab/] -->|LabUp| pester
+    winrm[WinRM, an account, a vault] -->|RemoteUp, CI's Windows runner only| pester
     maml --> pester
     maml -->|HelpCheck| diff{same as committed?}
 ```
 
 `build.ps1` runs the same steps locally and in CI, on Linux and Windows. The tools it uses are
 pinned in `build/requirements.psd1`. On Windows, CI runs it with `-NoLab`: GitHub's Windows
-runners cannot run Linux containers, so the tests tagged `Lab` run on Linux only.
+runners cannot run Linux containers, so the tests tagged `Lab` run on Linux only. Instead, it runs
+`RemoteUp` and `-Remote` there: the runner turns WinRM on, gets a local administrator whose
+random password only a SecretStore vault knows, and the tests tagged `Remote` audit the runner
+over WinRM. `RemoteUp` refuses to run anywhere else, because it changes the computer.
