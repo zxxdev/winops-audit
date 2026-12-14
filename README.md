@@ -256,7 +256,7 @@ must find and one it must not) and its help are written:
 The audit cmdlets only return objects; `Export-WinOpsAuditReport` is where they become a file
 ([ADR 0007](docs/adr/0007-format-only-in-the-report-layer.md)):
 
-- **HTML**, to read or send: one self-contained page with a summary by severity and a table per
+- **HTML**, to read or send: one self-contained page with totals by severity and a table per
   kind of object. It runs nothing (no script, and a Content-Security-Policy that allows only its
   own styles), and every value is encoded.
 - **CSV**, for a spreadsheet: one kind of object per file, lists joined, nested evidence as JSON,
