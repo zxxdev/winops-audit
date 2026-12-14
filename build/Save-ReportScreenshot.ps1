@@ -1,0 +1,99 @@
+<#
+.SYNOPSIS
+Saves a picture of an HTML report as Chrome shows it, in the light or the dark colour scheme.
+
+.DESCRIPTION
+CI uses it for the pictures in the README: it audits the test lab, writes the reports, takes
+their pictures and publishes them on GitHub Pages with the progress badges, so they always show
+what the current code writes.
+
+Chrome runs with no window and its own empty profile, which is deleted afterwards. The report is
+a local file that loads nothing from elsewhere (its Content-Security-Policy forbids it), and
+networking in the background is turned off. Chrome's sandbox is turned off as well, because
+Ubuntu 24.04 and later refuse it to programs outside their own packages; that is safe only for a
+file like this, which the module wrote itself.
+
+.PARAMETER Path
+The HTML report.
+
+.PARAMETER Destination
+The PNG file to write. Its folder must exist.
+
+.PARAMETER ColorScheme
+Light or Dark: the colour scheme the page is told the system uses. The report follows it.
+
+.PARAMETER Chrome
+Chrome or Chromium. By default, $env:CHROME_BIN (set on the GitHub runners), then google-chrome
+or chromium on the PATH.
+
+.EXAMPLE
+./build/Save-ReportScreenshot.ps1 -Path out/reports/accounts.html -Destination out/accounts-dark.png -ColorScheme Dark
+#>
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)]
+    [string] $Path,
+
+    [Parameter(Mandatory)]
+    [string] $Destination,
+
+    [ValidateSet('Light', 'Dark')]
+    [string] $ColorScheme = 'Light',
+
+    [ValidateRange(320, 3840)]
+    [int] $Width = 1280,
+
+    [ValidateRange(240, 2160)]
+    [int] $Height = 800,
+
+    [string] $Chrome
+)
+
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+
+if (-not $Chrome) {
+    $Chrome = if ($env:CHROME_BIN) {
+        $env:CHROME_BIN
+    } else {
+        Get-Command -Name google-chrome, chromium -CommandType Application -ErrorAction SilentlyContinue |
+            Select-Object -First 1 -ExpandProperty Source
+    }
+}
+if (-not $Chrome) {
+    throw 'Chrome was not found. Give its path with -Chrome or in $env:CHROME_BIN.'
+}
+
+$page = [System.Uri]::new((Resolve-Path -LiteralPath $Path).ProviderPath).AbsoluteUri
+$picture = Join-Path (Resolve-Path -LiteralPath (Split-Path -Parent ([System.IO.Path]::GetFullPath($Destination)))).ProviderPath (Split-Path -Leaf $Destination)
+$profileFolder = Join-Path ([System.IO.Path]::GetTempPath()) "winopsaudit-chrome-$([guid]::NewGuid())"
+
+# preferredColorScheme is Blink's own setting: 0 is dark, 1 is light. It sets what the page reads
+# in prefers-color-scheme, whatever the system's theme.
+$scheme = if ($ColorScheme -eq 'Dark') { 0 } else { 1 }
+$arguments = @(
+    '--headless'
+    '--no-sandbox'
+    "--user-data-dir=$profileFolder"
+    '--disable-background-networking'
+    '--disable-gpu'
+    '--hide-scrollbars'
+    '--force-device-scale-factor=1'
+    "--blink-settings=preferredColorScheme=$scheme"
+    "--window-size=$Width,$Height"
+    "--screenshot=$picture"
+    $page
+)
+
+try {
+    if (Test-Path -LiteralPath $picture) {
+        Remove-Item -LiteralPath $picture
+    }
+    $output = & $Chrome @arguments 2>&1
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $picture)) {
+        throw "Chrome could not take the picture of $Path (exit code $LASTEXITCODE): $($output -join ' ')"
+    }
+} finally {
+    Remove-Item -LiteralPath $profileFolder -Recurse -Force -ErrorAction SilentlyContinue
+}
+Get-Item -LiteralPath $picture
