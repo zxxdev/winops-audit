@@ -13,10 +13,10 @@
       <maml:para>Reads two reports written by Export-WinOpsAuditReport in JSON, an older one (-ReferencePath) and a newer one (-DifferencePath), and returns one object per difference:
 
 - **Added**: in the newer run only. A new finding, a new certificate, a program installed since.
-- **Removed**: in the older run only. A finding that was fixed, a certificate that was taken out.
+- **Removed**: in the older run only. A finding that is gone (because it was fixed, or because its object was deleted or could not be read), a certificate that was taken out.
 - **Changed**: in both, with different values. Changes lists each property, with its value before and after; a property inside the evidence is named with a dot (Evidence.Via).
 
-Each kind of object is matched by what identifies it: a certificate in a store by computer, store and thumbprint; the certificate of a TLS server by server and port; a folder finding by computer, path, rule, SID and what it applies to; an Active Directory finding by domain, rule, distinguished name and, for AD-003, the SID of the privileged group; software by computer, scope, architecture and uninstall key. When two objects share a key, they are matched in order, and the second is named "(#2)".
+Each kind of object is matched by what identifies it: a certificate in a store by computer, store and thumbprint; the certificate of a TLS server by server and port; a folder finding by computer, path, rule, SID and what it applies to; an Active Directory finding by domain, rule, distinguished name and, for AD-003, the SID of the privileged group; software by computer, scope, architecture and uninstall key. When two objects share a key, they are matched in order, and the second is named "(#2)": if the first of them goes, the second is matched with it, and the difference shows as a change of the first and the removal of the second.
 
 What changes by itself from one run to the next is not a change: the time of the check, the server it was asked, the days left or unused, and the Detail text, which is written from the other properties.
 

@@ -116,7 +116,7 @@ jobs:
           $changes | Format-Table -Wrap | Out-String -Width 200 | Write-Output
           $changes | Export-WinOpsAuditReport -Path "$reports/changes.html" -Title 'Changes in the test lab between two runs'
 
-          $found = $changes | ForEach-Object { "$($_.Change) $($_.Rule) $($_.Name)" }
+          $found = @($changes | ForEach-Object { "$($_.Change) $($_.Rule) $($_.Name)" })
           $expected = 'Removed AD-001 oscar.old', 'Added AD-003 nick.normal'
           if (Compare-Object -ReferenceObject $expected -DifferenceObject $found) {
             throw "The difference report should show exactly: $($expected -join ', '). It shows: $($found -join ', ')."

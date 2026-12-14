@@ -273,7 +273,7 @@ Compare-WinOpsAuditReport .\accounts-2026-11.json .\accounts-2026-12.json |
     Export-WinOpsAuditReport -Path .\what-changed.html
 ```
 
-This is real output, from the step "Show what changed between two audits of the test lab" of the
+This is real output, from the run of 2026-12-14 of the step "Show what changed between two audits of the test lab" of the
 [CI](https://github.com/zxxdev/winops-audit/actions/workflows/ci.yml): the [test lab](#the-test-lab)
 audited twice, with `nick.normal` put into Domain Admins and the unused `oscar.old` disabled in
 between. The step fails unless the difference is exactly this, and keeps the reports of the run
