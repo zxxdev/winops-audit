@@ -4,19 +4,18 @@
 about to expire, folder permissions and Active Directory accounts. Every cmdlet returns objects you
 can filter, export and compare, and nothing is ever changed.
 
-```mermaid
-flowchart LR
-    admin([Administrator]) --> cmd[WinOpsAudit cmdlets<br/>read-only]
-    cmd --> inv[Inventory]
-    cmd --> crt[Certificates]
-    cmd --> acl[Folder permissions]
-    cmd --> ad[Active Directory]
-    inv & crt & acl & ad --> obj[(Objects)]
-    obj --> table[Table] & csv[CSV / JSON / HTML] & diff[Compare two runs]
-```
-
 [![CI](https://github.com/zxxdev/winops-audit/actions/workflows/ci.yml/badge.svg)](https://github.com/zxxdev/winops-audit/actions/workflows/ci.yml)
+[![Progress](https://zxxdev.github.io/winops-audit/badge.svg)](https://zxxdev.github.io/winops-audit/)
+[![Items done in the 7 days up to the last push](https://zxxdev.github.io/winops-audit/history-badge.svg)](https://zxxdev.github.io/winops-audit/history.html)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://zxxdev.github.io/winops-audit/screenshots/accounts-dark.png">
+  <img src="https://zxxdev.github.io/winops-audit/screenshots/accounts-light.png" width="1280" alt="The HTML report of an Active Directory audit of the test lab: the number of findings by severity, a summary by section, and a table with each finding's severity, rule, account and detail, such as an administrator who is a direct member of Domain Admins.">
+</picture>
+
+<sub>The HTML report of the [test lab](#the-test-lab)'s Active Directory, as CI writes it on every
+push to `main` and Chrome shows it ([how](#progress-and-pictures-made-by-ci)).</sub>
 
 > **Status: early.** The four areas work: the inventory, the certificates, the folder permissions
 > and the Active Directory accounts, and their results can be written as reports and compared
@@ -286,6 +285,13 @@ Removed Active Directory findings oscar.old   Not used for 400 days: the last si
 Added   Active Directory findings nick.normal A direct member of Domain Admins.
 ```
 
+And the same difference as an HTML report, from the latest push to `main`:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://zxxdev.github.io/winops-audit/screenshots/changes-dark.png">
+  <img src="https://zxxdev.github.io/winops-audit/screenshots/changes-light.png" width="1280" alt="The HTML report of the changes between two audits of the test lab: one finding added, AD-003 for nick.normal, now a direct member of Domain Admins, and one removed, AD-001 for oscar.old, an account not used for 400 days that was disabled.">
+</picture>
+
 The full help of each cmdlet is in [docs/commands](docs/commands/WinOpsAudit/WinOpsAudit.md), and
 in PowerShell with `Get-Help <cmdlet> -Full`.
 
@@ -309,6 +315,19 @@ Get-WinOpsAuditRule | Export-WinOpsAuditReport -Path ./rules.html   # any result
 The module is not on the PowerShell Gallery yet: that is the 1.0 release.
 
 ## How it works
+
+```mermaid
+flowchart LR
+    admin([Administrator]) --> cmd[WinOpsAudit cmdlets<br/>read-only]
+    cmd --> inv[Inventory]
+    cmd --> crt[Certificates]
+    cmd --> acl[Folder permissions]
+    cmd --> ad[Active Directory]
+    inv & crt & acl & ad --> obj[(Objects)]
+    obj --> table[Table] & csv[CSV / JSON / HTML] & diff[Compare two runs]
+```
+
+Inside the module:
 
 ```mermaid
 flowchart LR
@@ -412,6 +431,24 @@ Every pull request runs `./build.ps1` on **Linux and Windows**:
   or deletes, and every cmdlet has a synopsis, a description, an example and a description for
   each parameter.
 - **Help check:** the help file built from `docs/commands` must match the one committed.
+
+### Progress and pictures made by CI
+
+The progress badge is not typed by hand. [progress.yml](progress.yml) lists what the module sets
+out to do: its cmdlets, its audit rules and the parts of the test lab. Each test names the items
+it proves with a tag in brackets, such as `(@inv-001)`, in the text of its `It`, `Context` or
+`Describe` block. After the tests, CI reads the catalog with the test results of Linux and of
+Windows through [roadmap-badges](https://github.com/zxxdev/roadmap-badges). An item is done when
+at least one test proves it and all of them pass. A test that runs only on Windows is skipped on
+Linux and counts when it passes on Windows. A tag that matches no item fails the build.
+
+On every push to `main`, CI publishes on [GitHub Pages](https://zxxdev.github.io/winops-audit/)
+the badges, the [report](https://zxxdev.github.io/winops-audit/) of every item and the tests that
+prove it, and the [history](https://zxxdev.github.io/winops-audit/history.html). It also publishes
+the pictures at the top of this page and in [Reports](#reports-and-what-changed-since-the-last-run).
+CI audits the test lab, writes the reports, and Chrome with no window takes their pictures in the
+light and the dark colour scheme ([build/Save-ReportScreenshot.ps1](build/Save-ReportScreenshot.ps1)).
+So they always show what the current code writes.
 
 ## Development
 
