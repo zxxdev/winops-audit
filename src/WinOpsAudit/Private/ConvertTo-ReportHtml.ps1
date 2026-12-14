@@ -98,6 +98,7 @@ tbody tr:last-child td{border-bottom:0}
 tbody tr:hover td{background:var(--head)}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 td.wrap{min-width:24ch}
+td.nw{white-space:nowrap}
 .tag{display:inline-block;margin:2px 4px 2px 0;padding:0 8px;border-radius:999px;font-size:12px;font-weight:600;line-height:20px;white-space:nowrap;background:var(--none-bg);color:var(--none-fg)}
 .tag.tone-high{background:var(--high-bg);color:var(--high-fg)}
 .tag.tone-medium{background:var(--medium-bg);color:var(--medium-fg)}
@@ -179,12 +180,24 @@ td.wrap{min-width:24ch}
     & $line "<h1>$(& $encode $Title)</h1>"
     & $line "<p class=`"meta`">Made on $created UTC by WinOpsAudit $(& $encode $ModuleVersion). All times are in UTC.</p>"
     if ($isChangeReport) {
+        # To the second: two runs made in the same minute must not read as the same run.
+        $stamp = {
+            param($Value)
+            if ($Value -is [datetime]) {
+                "$($Value.ToUniversalTime().ToString('yyyy-MM-dd HH:mm:ss', [cultureinfo]::InvariantCulture)) UTC"
+            } elseif ($Value) {
+                "$(Format-ReportCell -Value $Value) UTC"
+            } else {
+                'an unknown time'
+            }
+        }
         $first = $allItems[0]
-        $before = if ($first.ReferenceCreatedAt) { "$(Format-ReportCell -Value $first.ReferenceCreatedAt) UTC" } else { 'an unknown time' }
-        $after = if ($first.DifferenceCreatedAt) { "$(Format-ReportCell -Value $first.DifferenceCreatedAt) UTC" } else { 'an unknown time' }
+        $before = & $stamp $first.ReferenceCreatedAt
+        $after = & $stamp $first.DifferenceCreatedAt
         & $line "<p class=`"meta`">Compares the run of $before (before) with the run of $after (after).</p>"
     }
 
+    $counted = $null
     if ($allItems.Count -gt 0) {
         # The totals: one block per value counted, across every section but the rule catalog,
         # whose severities describe rules, not problems found.
@@ -213,25 +226,28 @@ td.wrap{min-width:24ch}
     if ($allItems.Count -eq 0) {
         & $line '<p class="empty">Nothing to report: no objects were given. For a comparison of two runs, this means nothing changed.</p>'
     } else {
-        # The summary: a row per section, with its count and its values counted.
-        & $line '<section aria-labelledby="summary">'
-        & $line '<h2 id="summary">Summary</h2>'
-        & $line '<div class="scroll"><table>'
-        & $line '<thead><tr><th scope="col">Section</th><th scope="col" class="num">Count</th><th scope="col">Breakdown</th></tr></thead>'
-        & $line '<tbody>'
-        $number = 0
-        foreach ($part in $Section) {
-            $number++
-            $column = & $firstTagColumn $part
-            $breakdown = if ($column) {
-                foreach ($group in & $countOf $column @($part.Items)) {
-                    & $tag $column $group.Name "$($group.Name) $($group.Count)" @($group.Group)
+        # The summary: a row per section, with its count and its values counted. With one section
+        # and the totals above, it would only say the same again.
+        if ($Section.Count -gt 1 -or -not $counted) {
+            & $line '<section aria-labelledby="summary">'
+            & $line '<h2 id="summary">Summary</h2>'
+            & $line '<div class="scroll"><table>'
+            & $line '<thead><tr><th scope="col">Section</th><th scope="col" class="num">Count</th><th scope="col">Breakdown</th></tr></thead>'
+            & $line '<tbody>'
+            $number = 0
+            foreach ($part in $Section) {
+                $number++
+                $column = & $firstTagColumn $part
+                $breakdown = if ($column) {
+                    foreach ($group in & $countOf $column @($part.Items)) {
+                        & $tag $column $group.Name "$($group.Name) $($group.Count)" @($group.Group)
+                    }
                 }
+                & $line "<tr><td><a href=`"#section-$number`">$(& $encode $part.Title)</a></td><td class=`"num`">$(@($part.Items).Count)</td><td>$($breakdown -join '')</td></tr>"
             }
-            & $line "<tr><td><a href=`"#section-$number`">$(& $encode $part.Title)</a></td><td class=`"num`">$(@($part.Items).Count)</td><td>$($breakdown -join '')</td></tr>"
+            & $line '</tbody></table></div>'
+            & $line '</section>'
         }
-        & $line '</tbody></table></div>'
-        & $line '</section>'
 
         $number = 0
         foreach ($part in $Section) {
@@ -271,6 +287,8 @@ td.wrap{min-width:24ch}
                         "<td class=`"num`">$(& $encode $text)</td>"
                     } elseif ($text.Length -gt 60) {
                         "<td class=`"wrap`">$(& $encode $text)</td>"
+                    } elseif ($text.Length -le 32) {
+                        "<td class=`"nw`">$(& $encode $text)</td>"
                     } else {
                         "<td>$(& $encode $text)</td>"
                     }
