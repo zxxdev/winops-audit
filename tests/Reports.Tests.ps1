@@ -94,7 +94,7 @@ AfterAll {
     Remove-Module WinOpsAudit -ErrorAction Ignore
 }
 
-Describe 'Export-WinOpsAuditReport' {
+Describe 'Export-WinOpsAuditReport (@cmdlet.export-report)' {
     BeforeEach {
         Mock -ModuleName WinOpsAudit Get-CurrentTime { [datetime]::new(2026, 12, 14, 9, 30, 0, [System.DateTimeKind]::Utc) }
     }
@@ -308,7 +308,7 @@ Describe 'Export-WinOpsAuditReport' {
     }
 }
 
-Describe 'Compare-WinOpsAuditReport' {
+Describe 'Compare-WinOpsAuditReport (@cmdlet.compare-report)' {
     BeforeAll {
         # Writes the objects as a JSON report in the test drive and gives its path.
         function Save-Report {

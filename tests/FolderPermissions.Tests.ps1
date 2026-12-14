@@ -118,23 +118,23 @@ Describe 'Folder permission rules' {
         Get-TestFinding -Folder (New-TestFolder) | Should -BeNullOrEmpty
     }
 
-    It 'flags a folder that does not inherit from its parent (ACL-001)' {
+    It 'flags a folder that does not inherit from its parent (@acl-001)' {
         $findings = Get-TestFinding -Folder (New-TestFolder -Protected)
         $findings.Rule | Should -Be 'ACL-001'
         $findings[0].Identity | Should -BeNullOrEmpty
         $findings[0].Detail | Should -Match 'Inheritance is broken'
     }
 
-    It 'does not flag a folder that inherits (ACL-001)' {
+    It 'does not flag a folder that inherits (@acl-001)' {
         Get-TestFinding -Folder (New-TestFolder -Entries (New-Entry -Sid $sidOf.Finance -Rights $right.Modify)) |
             Should -BeNullOrEmpty
     }
 
-    It 'does not flag the audited root for not inheriting: a share usually starts there (ACL-001)' {
+    It 'does not flag the audited root for not inheriting: a share usually starts there (@acl-001)' {
         Get-TestFinding -Folder (New-TestFolder -Protected) -IsRoot | Should -BeNullOrEmpty
     }
 
-    It 'flags a user account given its own permission (ACL-002)' {
+    It 'flags a user account given its own permission (@acl-002)' {
         $findings = Get-TestFinding -Folder (New-TestFolder -Entries (New-Entry -Sid $sidOf.Alice -Rights $right.Modify))
         $findings.Count | Should -Be 1
         $findings[0].Rule | Should -Be 'ACL-002'
@@ -147,17 +147,17 @@ Describe 'Folder permission rules' {
         $findings[0].Detail | Should -Match 'group instead'
     }
 
-    It 'does not flag a group given its own permission (ACL-002)' {
+    It 'does not flag a group given its own permission (@acl-002)' {
         Get-TestFinding -Folder (New-TestFolder -Entries (New-Entry -Sid $sidOf.Finance -Rights $right.Modify)) |
             Should -BeNullOrEmpty
     }
 
-    It 'does not flag a user permission on the folders that inherit it, only where it was set (ACL-002)' {
+    It 'does not flag a user permission on the folders that inherit it, only where it was set (@acl-002)' {
         $folder = New-TestFolder -Entries (New-Entry -Sid $sidOf.Alice -Rights $right.Modify -Inherited)
         Get-TestFinding -Folder $folder | Should -BeNullOrEmpty
     }
 
-    It 'flags at the audited root a user permission inherited from above it, and says so (ACL-002)' {
+    It 'flags at the audited root a user permission inherited from above it, and says so (@acl-002)' {
         $folder = New-TestFolder -Entries (New-Entry -Sid $sidOf.Alice -Rights $right.Modify -Inherited)
         $findings = Get-TestFinding -Folder $folder -IsRoot
         $findings.Rule | Should -Be 'ACL-002'
@@ -165,12 +165,12 @@ Describe 'Folder permission rules' {
         $findings[0].Detail | Should -Match 'Inherited from above the audited folder'
     }
 
-    It 'never takes a SID it cannot look up for a user (ACL-002)' {
+    It 'never takes a SID it cannot look up for a user (@acl-002)' {
         Get-TestFinding -Folder (New-TestFolder -Entries (New-Entry -Sid $sidOf.Gone -Rights $right.Modify)) |
             Should -BeNullOrEmpty
     }
 
-    It 'never takes <Name> for a user, whatever the lookup says (ACL-002)' -ForEach @(
+    It 'never takes <Name> for a user, whatever the lookup says (@acl-002)' -ForEach @(
         @{ Name = 'SYSTEM'; Sid = 'S-1-5-18' }
         @{ Name = 'CREATOR OWNER'; Sid = 'S-1-3-0' }
         @{ Name = 'BUILTIN\Users'; Sid = 'S-1-5-32-545' }
@@ -183,12 +183,12 @@ Describe 'Folder permission rules' {
         } | Should -BeNullOrEmpty
     }
 
-    It 'does not flag a deny entry, even for a user with full control (ACL-002, ACL-003)' {
+    It 'does not flag a deny entry, even for a user with full control (@acl-002, @acl-003)' {
         Get-TestFinding -Folder (New-TestFolder -Entries (New-Entry -Sid $sidOf.Alice -Rights $right.FullControl -Deny)) |
             Should -BeNullOrEmpty
     }
 
-    It 'flags full control given to a group (ACL-003)' {
+    It 'flags full control given to a group (@acl-003)' {
         $findings = Get-TestFinding -Folder (New-TestFolder -Entries (New-Entry -Sid $sidOf.Finance -Rights $right.FullControl))
         $findings.Count | Should -Be 1
         $findings[0].Rule | Should -Be 'ACL-003'
@@ -197,7 +197,7 @@ Describe 'Folder permission rules' {
         $findings[0].Detail | Should -Match '^Full control'
     }
 
-    It 'does not flag full control for administrators, SYSTEM, CREATOR OWNER or Domain Admins (ACL-003)' {
+    It 'does not flag full control for administrators, SYSTEM, CREATOR OWNER or Domain Admins (@acl-003)' {
         $entries = @(
             New-Entry -Sid $sidOf.Administrators -Rights $right.FullControl
             New-Entry -Sid $sidOf.System -Rights $right.FullControl
@@ -207,18 +207,18 @@ Describe 'Folder permission rules' {
         Get-TestFinding -Folder (New-TestFolder -Entries $entries) | Should -BeNullOrEmpty
     }
 
-    It 'does not flag modify (ACL-003)' {
+    It 'does not flag modify (@acl-003)' {
         Get-TestFinding -Folder (New-TestFolder -Entries (New-Entry -Sid $sidOf.Finance -Rights $right.Modify)) |
             Should -BeNullOrEmpty
     }
 
-    It 'flags full control written as a generic right (ACL-003)' {
+    It 'flags full control written as a generic right (@acl-003)' {
         $findings = Get-TestFinding -Folder (New-TestFolder -Entries (New-Entry -Sid $sidOf.Finance -Rights $right.GenericAll))
         $findings.Rule | Should -Be 'ACL-003'
         $findings[0].Rights | Should -Be 'FullControl'
     }
 
-    It 'flags the right to <Case> without full control (ACL-003)' -ForEach @(
+    It 'flags the right to <Case> without full control (@acl-003)' -ForEach @(
         @{ Case = 'change the permissions'; Extra = 0x40000L; Rights = 'Modify, ChangePermissions'; Detail = '^It can change the permissions,' }
         @{ Case = 'take ownership'; Extra = 0x80000L; Rights = 'Modify, TakeOwnership'; Detail = '^It can take ownership' }
         @{ Case = 'do both'; Extra = 0xC0000L; Rights = 'Modify, ChangePermissions, TakeOwnership'; Detail = 'change the permissions and take ownership' }
@@ -230,26 +230,26 @@ Describe 'Folder permission rules' {
         $findings[0].Detail | Should -Match $Detail
     }
 
-    It 'says what an entry for the inside of the folder only applies to (ACL-003)' {
+    It 'says what an entry for the inside of the folder only applies to (@acl-003)' {
         $entry = New-Entry -Sid $sidOf.Finance -Rights $right.FullControl -Propagation InheritOnly
         $findings = Get-TestFinding -Folder (New-TestFolder -Entries $entry)
         $findings.Rule | Should -Be 'ACL-003'
         $findings[0].AppliesTo | Should -Be 'Subfolders and files only'
     }
 
-    It 'flags a SID it cannot look up with full control, and shows the SID (ACL-003)' {
+    It 'flags a SID it cannot look up with full control, and shows the SID (@acl-003)' {
         $findings = Get-TestFinding -Folder (New-TestFolder -Entries (New-Entry -Sid $sidOf.Gone -Rights $right.FullControl))
         $findings.Rule | Should -Be 'ACL-003'
         $findings[0].Identity | Should -Be $sidOf.Gone
         $findings[0].AccountType | Should -Be 'Unknown'
     }
 
-    It 'takes other identities that may have full control (ACL-003)' {
+    It 'takes other identities that may have full control (@acl-003)' {
         $folder = New-TestFolder -Entries (New-Entry -Sid $sidOf.Finance -Rights $right.FullControl)
         Get-TestFinding -Folder $folder -Allowed $sidOf.Administrators, $sidOf.Finance | Should -BeNullOrEmpty
     }
 
-    It 'gives a user with full control one finding per rule (ACL-002, ACL-003)' {
+    It 'gives a user with full control one finding per rule (@acl-002, @acl-003)' {
         $findings = Get-TestFinding -Folder (New-TestFolder -Entries (New-Entry -Sid $sidOf.Alice -Rights $right.FullControl))
         $findings.Rule | Sort-Object | Should -Be 'ACL-002', 'ACL-003'
     }
@@ -324,7 +324,7 @@ Describe 'Rights and paths as Windows writes them' {
     }
 }
 
-Describe 'Get-WinOpsAuditFolderPermission' {
+Describe 'Get-WinOpsAuditFolderPermission (@cmdlet.folder-permission)' {
     BeforeAll {
         # A real tree, with made-up permissions for each folder, by name:
         #   Shares (root)            alice has Modify, inherited from above it
@@ -541,12 +541,12 @@ Describe 'On a real Windows folder tree' -Skip:(-not $IsWindows) {
             '\UserDirect ACL-002')
     }
 
-    It 'reads a folder more than 260 characters from the drive letter (ACL-001)' {
+    It 'reads a folder more than 260 characters from the drive letter (@acl-001)' {
         $tree.Long.Length | Should -BeGreaterThan 260
         $findings.Path | Should -Contain $tree.Long
     }
 
-    It 'flags the user running the tests, by SID, as a user (ACL-002)' {
+    It 'flags the user running the tests, by SID, as a user (@acl-002)' {
         $user = $findings | Where-Object Rule -EQ 'ACL-002'
         $user.Sid | Should -Be $tree.Me
         $user.AccountType | Should -Be 'User'
@@ -554,11 +554,11 @@ Describe 'On a real Windows folder tree' -Skip:(-not $IsWindows) {
         $user.Rights | Should -Be 'Modify'
     }
 
-    It 'walks into a folder whose name ends in a space (ACL-001)' {
+    It 'walks into a folder whose name ends in a space (@acl-001)' {
         $findings.Path | Should -Contain (Join-Path $tree.Root 'Trailing \Inner')
     }
 
-    It 'flags full control for BUILTIN\Users by SID, whatever the language of Windows (ACL-003)' {
+    It 'flags full control for BUILTIN\Users by SID, whatever the language of Windows (@acl-003)' {
         $full = @($findings | Where-Object Rule -EQ 'ACL-003')
         $full.Sid | Sort-Object -Unique | Should -Be 'S-1-5-32-545'
         $full.AccountType | Sort-Object -Unique | Should -Be 'Group'
@@ -566,7 +566,7 @@ Describe 'On a real Windows folder tree' -Skip:(-not $IsWindows) {
         ($full | Where-Object Path -Like '*InheritOnly').AppliesTo | Should -Be 'Subfolders and files only'
     }
 
-    It 'reads generic rights as they are stored: generic all is full control, generic read is no finding (ACL-003)' {
+    It 'reads generic rights as they are stored: generic all is full control, generic read is no finding (@acl-003)' {
         # InheritOnly holds GA and GR entries for BUILTIN\Users: only the first is a finding.
         $generic = @($findings | Where-Object Path -Like '*InheritOnly')
         $generic.Count | Should -Be 1

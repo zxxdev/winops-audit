@@ -136,7 +136,7 @@ Describe 'The module' {
     }
 }
 
-Describe 'Get-WinOpsAuditRule' {
+Describe 'Get-WinOpsAuditRule (@cmdlet.rule)' {
     It 'returns rule objects, not text' {
         $rules = Get-WinOpsAuditRule
         $rules.Count | Should -BeGreaterThan 0
@@ -194,9 +194,9 @@ Describe 'Get-WinOpsAuditRule' {
             ForEach-Object ValidValues
         $rules = Get-WinOpsAuditRule
         ($rules.Area | Sort-Object -Unique) | Should -Be ($validAreas | Sort-Object)
-        # progress.yml lists the same rule ids, for roadmap-badges.
+        # progress.yml lists the same rules, for roadmap-badges, with the ids in lowercase.
         $catalog = Get-Content (Join-Path $PSScriptRoot '../progress.yml') -Raw
-        $catalogIds = [regex]::Matches($catalog, '\{ id: ([A-Z]+-\d{3}),') | ForEach-Object { $_.Groups[1].Value }
+        $catalogIds = [regex]::Matches($catalog, '\{ id: ([a-z]+-\d{3}),') | ForEach-Object { $_.Groups[1].Value.ToUpperInvariant() }
         ($catalogIds | Sort-Object) | Should -Be ($rules.Id | Sort-Object)
     }
 
