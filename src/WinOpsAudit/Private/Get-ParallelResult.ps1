@@ -59,6 +59,9 @@ function Get-ParallelResult {
 
     $module = $ExecutionContext.SessionState.Module
     $state = [System.Management.Automation.Runspaces.InitialSessionState]::CreateDefault2()
+    # The same module the caller already loaded: a hosted runspace may start with a policy that
+    # would refuse its files. Only this runspace, in memory.
+    $state.ExecutionPolicy = [Microsoft.PowerShell.ExecutionPolicy]::Bypass
     $state.ImportPSModule([string[]] @(Join-Path $module.ModuleBase "$($module.Name).psd1"))
     # The pool gets PowerShell's default host, with no user interface, not this session's: the
     # work cannot prompt, so it fails instead of waiting for an answer nobody will type.
