@@ -113,7 +113,14 @@ function Export-WinOpsAuditReport {
                             [System.InvalidOperationException]::new($message), 'MixedKinds',
                             [System.Management.Automation.ErrorCategory]::InvalidData, $kinds))
                 }
-                $text = if ($sections.Count -eq 1) { ConvertTo-ReportCsv -Section $sections[0] } else { '' }
+                if ($sections.Count -eq 1) {
+                    $text = ConvertTo-ReportCsv -Section $sections[0]
+                } else {
+                    # A CSV file takes its columns from the objects: with none, there is not even
+                    # a header row, and an empty file looks the same as one that failed.
+                    $text = ''
+                    Write-Warning -Message "There are no objects to write, so the CSV file '$file' is empty, without even a header row. An HTML or JSON report says that nothing was found."
+                }
                 # With a byte order mark: without it, Excel reads UTF-8 text as the old code page.
                 $encoding = [System.Text.UTF8Encoding]::new($true)
             }
@@ -123,7 +130,22 @@ function Export-WinOpsAuditReport {
             return
         }
         # The one place where the module writes a file: the report it was asked for, nowhere else.
-        [System.IO.File]::WriteAllText($file, $text, $encoding)
+        # It is written first to a file of its own beside the report, then moved over it in one
+        # step, so a failure halfway leaves the old report whole, never a report cut short. The
+        # move replaces a file only with -Force, so a file made meanwhile is not overwritten.
+        $name = [System.IO.Path]::GetFileName($file)
+        $temporary = [System.IO.Path]::Combine($folder, ".$name.$([guid]::NewGuid().ToString('N')).tmp")
+        try {
+            [System.IO.File]::WriteAllText($temporary, $text, $encoding)
+            [System.IO.File]::Move($temporary, $file, $Force.IsPresent)
+        } catch {
+            $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+                    $_.Exception, 'ReportNotWritten', [System.Management.Automation.ErrorCategory]::WriteError, $file))
+        } finally {
+            if ([System.IO.File]::Exists($temporary)) {
+                [System.IO.File]::Delete($temporary)
+            }
+        }
         if ($PassThru) {
             [System.IO.FileInfo]::new($file)
         }

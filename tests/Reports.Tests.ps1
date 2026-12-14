@@ -178,6 +178,17 @@ Describe 'Export-WinOpsAuditReport (@cmdlet.export-report)' {
             (Import-Csv -LiteralPath (Join-Path $TestDrive 'negative.csv')).DaysLeft | Should -BeExactly '-3'
         }
 
+        It 'warns when there are no objects, because the file is then empty, without a header row' {
+            $file = Join-Path $TestDrive 'nothing.csv'
+            @() | Export-WinOpsAuditReport -Path $file -WarningVariable warnings -WarningAction SilentlyContinue
+            $warnings.Count | Should -Be 1
+            "$($warnings[0])" | Should -Match 'no objects to write'
+            [System.IO.File]::ReadAllBytes($file) | Should -Be 0xEF, 0xBB, 0xBF
+
+            New-AccountFinding | Export-WinOpsAuditReport -Path (Join-Path $TestDrive 'one.csv') -WarningVariable none
+            $none | Should -BeNullOrEmpty
+        }
+
         It 'refuses two kinds of object in one file, and writes nothing' {
             $file = Join-Path $TestDrive 'mixed.csv'
             { (New-AccountFinding), (New-StoreCertificate) | Export-WinOpsAuditReport -Path $file } |
@@ -282,6 +293,25 @@ Describe 'Export-WinOpsAuditReport (@cmdlet.export-report)' {
 
             New-StoreCertificate | Export-WinOpsAuditReport -Path $file -Force
             (Get-Content -LiteralPath $file -Raw | ConvertFrom-Json).format | Should -Be 'WinOpsAudit.Report'
+            Get-ChildItem -LiteralPath $TestDrive -Force -Filter '.kept.json.*' | Should -BeNullOrEmpty -Because 'the file it writes first is moved into place'
+        }
+
+        # On Windows a folder marked read-only still takes new files, and root can write anywhere.
+        It 'keeps the old report whole when the new one cannot be written' -Skip:($IsWindows -or [System.Environment]::UserName -eq 'root') {
+            $folder = Join-Path $TestDrive 'locked'
+            $null = New-Item -ItemType Directory -Path $folder
+            $file = Join-Path $folder 'audit.json'
+            New-StoreCertificate | Export-WinOpsAuditReport -Path $file
+            $before = Get-Content -LiteralPath $file -Raw
+            [System.IO.File]::SetUnixFileMode($folder, [System.IO.UnixFileMode] 'UserRead, UserExecute')
+            try {
+                { New-AccountFinding | Export-WinOpsAuditReport -Path $file -Force } |
+                    Should -Throw -ErrorId 'ReportNotWritten,Export-WinOpsAuditReport'
+            } finally {
+                [System.IO.File]::SetUnixFileMode($folder, [System.IO.UnixFileMode] 'UserRead, UserWrite, UserExecute')
+            }
+            Get-Content -LiteralPath $file -Raw | Should -BeExactly $before
+            @(Get-ChildItem -LiteralPath $folder -Force).Name | Should -Be 'audit.json'
         }
 
         It 'writes nothing with -WhatIf' {
