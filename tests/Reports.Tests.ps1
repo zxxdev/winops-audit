@@ -219,8 +219,8 @@ Describe 'Export-WinOpsAuditReport (@cmdlet.export-report)' {
 
         It 'shows dates in UTC to the minute, true as Yes and numbers to the right' {
             $html | Should -Match ([regex]::Escape('Made on 2026-12-14 09:30 UTC'))
-            $html | Should -Match ([regex]::Escape('<td>2026-12-27 00:00</td>'))
-            $html | Should -Match ([regex]::Escape('<td>Yes</td>'))
+            $html | Should -Match ([regex]::Escape('<td class="nw">2026-12-27 00:00</td>'))
+            $html | Should -Match ([regex]::Escape('<td class="nw">Yes</td>'))
             $html | Should -Match ([regex]::Escape('<td class="num">13</td>'))
         }
 
@@ -416,10 +416,14 @@ Describe 'Compare-WinOpsAuditReport (@cmdlet.compare-report)' {
         Compare-WinOpsAuditReport $before $after | Export-WinOpsAuditReport -Path $file -Title 'What changed'
 
         $html = Get-Content -LiteralPath $file -Raw
-        $html | Should -Match ([regex]::Escape('<a href="#section-1">Changes between two runs</a>'))
-        $html | Should -Match ([regex]::Escape('Compares the run of 2026-12-14 09:30 UTC (before) with the run of 2026-12-14 09:30 UTC (after).'))
+        # One section, and the totals already count it: no summary saying the same again.
+        $html | Should -Not -Match 'id="summary"'
+        $html | Should -Match ([regex]::Escape('<h2 id="section-1">Changes between two runs (1)</h2>'))
+        # To the second, so two runs made in the same minute do not read as the same run.
+        $html | Should -Match ([regex]::Escape('Compares the run of 2026-12-14 09:30:00 UTC (before) with the run of 2026-12-14 09:30:00 UTC (after).'))
         # A certificate that changes is neither good nor bad news: an outlined, neutral tag.
-        $html | Should -Match ([regex]::Escape('<span class="tag chg chg-changed tone-none">Changed 1</span>'))
+        $html | Should -Match ([regex]::Escape('<span class="tag chg chg-changed tone-none">Changed</span>'))
+        $html | Should -Match ([regex]::Escape('<div class="total chg-changed tone-none"><b>1</b><span>Changed</span></div>'))
         $html | Should -Match ([regex]::Escape('Status: Expiring -&gt; Expired'))
     }
 
@@ -432,7 +436,7 @@ Describe 'Compare-WinOpsAuditReport (@cmdlet.compare-report)' {
         $html = Get-Content -LiteralPath $file -Raw
         $html | Should -Match ([regex]::Escape('<span class="tag chg chg-added tone-high">Added</span>'))
         $html | Should -Match ([regex]::Escape('<span class="tag chg chg-removed tone-ok">Removed</span>'))
-        $html.IndexOf('<td>new</td>') | Should -BeLessThan $html.IndexOf('<td>gone</td>') -Because 'what is new comes first'
+        $html.IndexOf('<td class="nw">new</td>') | Should -BeLessThan $html.IndexOf('<td class="nw">gone</td>') -Because 'what is new comes first'
     }
 
     Context 'A file that is not a report it can read' {
