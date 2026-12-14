@@ -54,15 +54,17 @@ function ConvertTo-ReportHtml {
 
     # The colour of a severity or a status. Values not listed are neutral.
     $tone = @{
-        High = 'high'; Expired = 'high'
+        High = 'high'; Expired = 'high'; Error = 'high'
         Medium = 'medium'; Expiring = 'medium'; NotYetValid = 'medium'
+        AccessDenied = 'medium'; NoResponse = 'medium'; TimedOut = 'medium'
         Low = 'low'
-        Valid = 'ok'; Available = 'ok'
+        Valid = 'ok'; Available = 'ok'; Ok = 'ok'
     }
     # The columns shown as tags; the totals and the summary count the first one a section has.
     $tagColumns = 'Change', 'Severity', 'Status'
     $changeOrder = 'Added', 'Changed', 'Removed'
-    $valueOrder = 'High', 'Medium', 'Low', 'Info', 'Expired', 'Expiring', 'NotYetValid', 'Valid', 'Available', 'Planned'
+    $valueOrder = 'High', 'Medium', 'Low', 'Info', 'Expired', 'Expiring', 'NotYetValid', 'Valid', 'Available', 'Planned',
+    'Error', 'AccessDenied', 'NoResponse', 'TimedOut', 'Ok'
 
     $css = @'
 :root{color-scheme:light dark;--bg:#fff;--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--head:#f6f8fa;--link:#0969da;

@@ -27,6 +27,7 @@ areas:
       - { id: cmdlet.account, title: "Get-WinOpsAuditAccount: Active Directory accounts and groups", evidence: junit }
       - { id: cmdlet.export-report, title: "Export-WinOpsAuditReport: reports in HTML, CSV and JSON", evidence: junit }
       - { id: cmdlet.compare-report, title: "Compare-WinOpsAuditReport: what changed between two runs", evidence: junit }
+      - { id: cmdlet.computer, title: "Get-WinOpsAuditComputer: many computers at once, over WinRM", evidence: junit }
 
   # The ids are the rule ids in lowercase, because roadmap-badges ids are lowercase.
   - id: rules
@@ -54,3 +55,15 @@ areas:
       - { id: lab.connection, title: "Read over LDAPS only, by a normal user, in pages", evidence: junit }
       - { id: lab.seeded, title: "Every object in the directory as the manifest says", evidence: junit }
       - { id: lab.audit, title: "The audit finds what was sown, and nothing else", evidence: junit }
+
+  # Many computers at once (ADR 0008). The engine is tested on both systems with made-up work; the
+  # real audit over WinRM only on the Windows runner of CI, which audits itself: its evidence is
+  # the test report of the Windows job. No test reaches a real fleet.
+  - id: remote
+    title: Remote and at scale
+    items:
+      - { id: remote.throttle, title: "Never more computers at once than the limit", evidence: junit }
+      - { id: remote.timeout, title: "A computer that takes too long is cut off and does not hold up the rest", evidence: junit }
+      - { id: remote.isolation, title: "A computer that fails or does not answer never stops the others, and says why", evidence: junit }
+      - { id: remote.credential, title: "A credential or a SecretManagement secret, never a password in clear", evidence: junit }
+      - { id: remote.cim, title: "A real audit over WinRM, with the credential from a vault", evidence: junit }

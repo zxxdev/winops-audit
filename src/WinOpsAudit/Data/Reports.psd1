@@ -65,6 +65,15 @@
             Ignore  = @()
             Columns = @('ComputerName', 'Name', 'Version', 'Publisher', 'Architecture', 'Scope')
         }
+        # One per computer of Get-WinOpsAuditComputer: whether it could be read. Its inventory
+        # is a kind of its own: to compare inventories, export .Inventory as well.
+        'WinOpsAudit.ComputerAudit'           = @{
+            Title   = 'Computers audited'
+            Name    = 'ComputerName'
+            Key     = @('ComputerName')
+            Ignore  = @('Reason', 'CheckedAt', 'Duration', 'Inventory')
+            Columns = @('Status', 'ComputerName', 'Reason')
+        }
         'WinOpsAudit.Rule'                    = @{
             Title   = 'Audit rules'
             Name    = 'Id'

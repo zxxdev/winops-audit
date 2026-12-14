@@ -4,14 +4,21 @@ function Get-WinOpsAuditInventory {
     # .ExternalHelp WinOpsAudit-help.xml
     [CmdletBinding(HelpUri = 'https://github.com/zxxdev/winops-audit/blob/main/docs/commands/WinOpsAudit/Get-WinOpsAuditInventory.md')]
     [OutputType('WinOpsAudit.Inventory')]
-    param()
+    param(
+        [Microsoft.Management.Infrastructure.CimSession] $CimSession
+    )
 
     Assert-WindowsHost -Cmdlet $PSCmdlet
+    # Every class, the updates included, through the session when there is one: one computer.
+    $source = @{}
+    if ($CimSession) {
+        $source.CimSession = $CimSession
+    }
     try {
-        $system = Get-CimData -ClassName 'Win32_ComputerSystem'
-        $os = Get-CimData -ClassName 'Win32_OperatingSystem'
-        $bios = Get-CimData -ClassName 'Win32_BIOS'
-        $processors = @(Get-CimData -ClassName 'Win32_Processor')
+        $system = Get-CimData -ClassName 'Win32_ComputerSystem' @source
+        $os = Get-CimData -ClassName 'Win32_OperatingSystem' @source
+        $bios = Get-CimData -ClassName 'Win32_BIOS' @source
+        $processors = @(Get-CimData -ClassName 'Win32_Processor' @source)
     } catch {
         # Without the computer and its system there is nothing worth reporting.
         $PSCmdlet.ThrowTerminatingError($_)
@@ -21,7 +28,7 @@ function Get-WinOpsAuditInventory {
     # having: say so and leave the summary empty, which is not the same as zero updates.
     $updates = $null
     try {
-        $updates = @(Get-WinOpsAuditUpdate -ErrorAction Stop)
+        $updates = @(Get-WinOpsAuditUpdate @source -ErrorAction Stop)
     } catch {
         $message = "Could not read the installed updates: $($_.Exception.Message)"
         Write-Error -Message $message -Category ReadError -TargetObject 'Win32_QuickFixEngineering'

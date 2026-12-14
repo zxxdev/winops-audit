@@ -13,14 +13,14 @@ title: Get-WinOpsAuditUpdate
 
 ## SYNOPSIS
 
-Lists the updates installed on this computer.
+Lists the updates installed on a computer.
 
 ## SYNTAX
 
 ### __AllParameterSets
 
 ```
-Get-WinOpsAuditUpdate [<CommonParameters>]
+Get-WinOpsAuditUpdate [-CimSession <CimSession>] [<CommonParameters>]
 ```
 
 ## ALIASES
@@ -29,7 +29,7 @@ This cmdlet has no aliases.
 
 ## DESCRIPTION
 
-Returns one object per installed update, read from the CIM class Win32_QuickFixEngineering: its KB number, its kind (Update, Security Update...), when it was installed and by whom. The oldest come first; updates with no known date come before them.
+Returns one object per installed update of the computer it runs on, or of the one a CIM session is open to, read from the CIM class Win32_QuickFixEngineering: its KB number, its kind (Update, Security Update...), when it was installed and by whom. The oldest come first; updates with no known date come before them.
 
 Windows keeps the install date as text, in more than one format. It is turned into a date, and left empty when Windows does not record it, rather than guessed.
 
@@ -57,7 +57,36 @@ No output means it is not installed.
 Get-WinOpsAuditUpdate | Where-Object InstalledOn -gt (Get-Date).AddDays(-30)
 ```
 
+### Example 4: The updates of another computer, through a CIM session
+
+```powershell
+$session = New-CimSession -ComputerName srv-file01
+Get-WinOpsAuditUpdate -CimSession $session
+Remove-CimSession $session
+```
+
 ## PARAMETERS
+
+### -CimSession
+
+An open CIM session to the computer whose updates to list, from New-CimSession. Without it, the updates of this computer are listed. The session is used as it is and left open.
+
+```yaml
+Type: Microsoft.Management.Infrastructure.CimSession
+DefaultValue: ''
+SupportsWildcards: false
+Aliases: []
+ParameterSets:
+- Name: (All)
+  Position: Named
+  IsRequired: false
+  ValueFromPipeline: false
+  ValueFromPipelineByPropertyName: false
+  ValueFromRemainingArguments: false
+DontShow: false
+AcceptedValues: []
+HelpMessage: ''
+```
 
 ### CommonParameters
 
