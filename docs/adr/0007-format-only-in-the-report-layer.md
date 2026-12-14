@@ -44,9 +44,11 @@ place where they become text, and the only code that writes a file.
   the SID of the group, because one account can be in two privileged groups. What changes by
   itself (days left or unused, the time of the check, the server asked, the Detail text written
   from the other properties) is not a change. Two objects with the same key are matched in order.
-- **The report is written in one place.** `Export-WinOpsAuditReport` makes one call to
-  `File.WriteAllText`, the test that keeps the module read-only allows exactly that call and no
-  other, and an existing file is replaced only with `-Force`. The format, the folder and whether
+- **The report is written in one place.** `Export-WinOpsAuditReport` writes it with
+  `File.WriteAllText` to a file of its own beside the report and puts it in place with `File.Move`
+  (`File.Delete` clears it away if the move fails), so a failure halfway never leaves a report cut
+  short. The test that keeps the module read-only allows exactly those three calls and no other,
+  and an existing file is replaced only with `-Force`. The format, the folder and whether
   the file exists are checked before the audit sends its first object; a mix of kinds of object,
   which a CSV cannot hold, can only be seen once the last one has arrived.
 - **The HTML runs nothing.** No script, a Content-Security-Policy that allows only its own style

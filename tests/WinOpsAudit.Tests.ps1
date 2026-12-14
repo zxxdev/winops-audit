@@ -49,7 +49,8 @@ Describe 'The module' {
         'RemoveAccessRule', 'RemoveAccessRuleAll', 'RemoveAccessRuleSpecific', 'PurgeAccessRules',
         'ResetAccessRule', 'ModifyAccessRule', 'SetOwner', 'SetGroup', 'SetSecurityDescriptorBinaryForm',
         'Delete', 'MoveTo', 'CopyTo', 'Create', 'CreateSubdirectory', 'SetValue', 'DeleteValue',
-        'CreateSubKey', 'DeleteSubKey', 'DeleteSubKeyTree', 'WriteAllText', 'WriteAllBytes', 'AppendAllText'
+        'CreateSubKey', 'DeleteSubKey', 'DeleteSubKeyTree', 'WriteAllText', 'WriteAllBytes', 'AppendAllText',
+        'Move'
 
         # Native Windows calls declared in C# (Add-Type) are checked by name: only these may appear.
         $allowedNativeCalls = @('LookupAccountSid')
@@ -61,10 +62,13 @@ Describe 'The module' {
         $writingLdapRequests = 'AddRequest', 'ModifyRequest', 'DeleteRequest', 'ModifyDNRequest', 'ExtendedRequest'
         $ldapSender = 'Search-LdapDirectory.ps1'
 
-        # The one file the module writes is the report it is asked for (ADR 0007): one call to
-        # File.WriteAllText, in Export-WinOpsAuditReport and nowhere else.
+        # The one file the module writes is the report it is asked for (ADR 0007), in
+        # Export-WinOpsAuditReport and nowhere else: one call to File.WriteAllText for a file of its
+        # own beside the report, one to File.Move to put it in place of the report, and one to
+        # File.Delete to clear it away when the move fails.
         $reportWriter = 'Export-WinOpsAuditReport.ps1'
-        $reportWrites = 0
+        $reportCalls = 'WriteAllText', 'Move', 'Delete'
+        $reportWrites = @()
 
         $files = @(Get-ChildItem -Path (Join-Path $PSScriptRoot '../src') -Recurse -Include '*.ps1', '*.psm1')
         $files.Count | Should -BeGreaterThan 10 -Because 'the test must read the code of the module'
@@ -94,9 +98,9 @@ Describe 'The module' {
             $calls = $tree.FindAll({ param($node) $node -is [System.Management.Automation.Language.InvokeMemberExpressionAst] }, $true)
             foreach ($call in $calls) {
                 if ($call.Member -is [System.Management.Automation.Language.StringConstantExpressionAst] -and
-                    $call.Member.Value -eq 'WriteAllText' -and $file.Name -eq $reportWriter -and
+                    $call.Member.Value -in $reportCalls -and $file.Name -eq $reportWriter -and
                     "$($call.Expression)" -eq '[System.IO.File]') {
-                    $reportWrites++
+                    $reportWrites += $call.Member.Value
                     continue
                 }
                 if ($call.Member -is [System.Management.Automation.Language.StringConstantExpressionAst] -and
@@ -118,7 +122,7 @@ Describe 'The module' {
             }
         }
         $found | Should -BeNullOrEmpty -Because 'the module must not change anything'
-        $reportWrites | Should -Be 1 -Because 'the report is written in one place only'
+        $reportWrites | Should -Be $reportCalls -Because 'the report is written in one place only'
     }
 
     It 'documents every exported cmdlet: synopsis, description, an example and each parameter' {

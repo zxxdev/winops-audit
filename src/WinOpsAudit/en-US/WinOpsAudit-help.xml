@@ -168,12 +168,12 @@ Compare-WinOpsAuditReport .\before.json .\after.json |
       <maml:para>Takes the objects of any WinOpsAudit cmdlet from the pipeline (findings, certificates, inventory, rules, or the changes from Compare-WinOpsAuditReport) and writes them to one file. The audit cmdlets only return objects; this is where they are formatted.
 
 - **HTML**: one page for people to read. Totals at the top count the problems by severity or the changes by kind; a summary counts each kind of object when there is more than one, or when there are no totals; and each kind has its own table. The page is self-contained (nothing to load) and runs nothing: there is no script, its Content-Security-Policy allows only its own styles, and every value is encoded, so a name in the audited system that looks like HTML is shown as text. It follows the light or dark mode of the browser.
-- **CSV**: one row per object and one column per property, for a spreadsheet. A CSV file holds one kind of object: a mix stops the cmdlet before it writes anything. Lists are joined with "; ", and anything nested, such as Evidence, is written as JSON in its cell. A value that starts with =, +, -, @ and is not a number gets a leading apostrophe, so a spreadsheet does not run it as a formula. The file starts with a byte order mark, so Excel reads it as UTF-8.
+- **CSV**: one row per object and one column per property, for a spreadsheet. A CSV file holds one kind of object: a mix stops the cmdlet before it writes anything. Lists are joined with "; ", and anything nested, such as Evidence, is written as JSON in its cell. A value that starts with =, +, -, @ and is not a number gets a leading apostrophe, so a spreadsheet does not run it as a formula. The file starts with a byte order mark, so Excel reads it as UTF-8. With no objects there are no columns either: the file is empty and the cmdlet warns, while an HTML or JSON report says that nothing was found.
 - **JSON**: every property of every object, nested evidence included, grouped by kind. This is the file to keep, and the one Compare-WinOpsAuditReport reads.
 
 In every format, dates are written in UTC, so reports made in different time zones agree.
 
-The format comes from the extension of the file (.html or .htm, .csv, .json), or from -Format. The file name, the folder and whether the file exists are checked before the first object arrives, so a mistake there does not waste a long audit. An existing file is replaced only with -Force.
+The format comes from the extension of the file (.html or .htm, .csv, .json), or from -Format. The file name, the folder and whether the file exists are checked before the first object arrives, so a mistake there does not waste a long audit. An existing file is replaced only with -Force, and in one step: the report is written first to a file of its own beside it (its name starts with a dot and ends in .tmp) and then moved over it, so a failure halfway leaves the old report as it was.
 
 This is the only cmdlet of the module that writes anything, and it writes only the report file it is given.</maml:para>
     </maml:description>
@@ -260,7 +260,7 @@ This is the only cmdlet of the module that writes anything, and it writes only t
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="false" position="Named" aliases="none">
         <maml:name>Force</maml:name>
         <maml:description>
-          <maml:para>Replaces the file if it already exists. Without it, an existing file stops the cmdlet before anything is written.</maml:para>
+          <maml:para>Replaces the file if it already exists, in one step, so the old report is never left cut short. Without it, an existing file stops the cmdlet before anything is written.</maml:para>
         </maml:description>
         <dev:type>
           <maml:name>System.Management.Automation.SwitchParameter</maml:name>
