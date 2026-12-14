@@ -87,6 +87,49 @@ jobs:
             Format-Table Identity, @{ n = 'Group'; e = { $_.Evidence.Group } }, @{ n = 'Via'; e = { $_.Evidence.Via } }, @{ n = 'Path'; e = { $_.Evidence.Path } } |
             Out-String -Width 160 | Write-Output
 
+      # Two audits of the test lab, with a change made in between as an administrator would make
+      # it: nick.normal put into Domain Admins, and the unused oscar.old disabled. The difference
+      # must be exactly that: a new AD-003 finding and an AD-001 finding gone. The reports, in
+      # the three formats, are kept with the run.
+      - name: Show what changed between two audits of the test lab
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: |
+          $lab = Get-Content ./out/lab/lab.json -Raw | ConvertFrom-Json
+          $password = [System.Net.NetworkCredential]::new('', $lab.readerPassword).SecurePassword
+          $reader = [pscredential]::new($lab.readerUser, $password)
+          Import-Module ./src/WinOpsAudit/WinOpsAudit.psd1
+          $audit = @{ Server = $lab.server; Port = $lab.ldapsPort; Credential = $reader; TrustedCertificateDirectory = './out/lab/ca' }
+          $reports = New-Item -ItemType Directory -Path ./out/reports -Force
+
+          $before = Get-WinOpsAuditAccount @audit
+          $before | Export-WinOpsAuditReport -Path "$reports/before.json" -Title 'Test lab, first run'
+          $before | Export-WinOpsAuditReport -Path "$reports/accounts.html" -Title 'Active Directory audit of the test lab'
+          $before | Export-WinOpsAuditReport -Path "$reports/accounts.csv"
+
+          docker exec winopsaudit-lab samba-tool group addmembers 'Domain Admins' nick.normal
+          if ($LASTEXITCODE) { throw 'Could not change the test lab.' }
+          docker exec winopsaudit-lab samba-tool user disable oscar.old
+          if ($LASTEXITCODE) { throw 'Could not change the test lab.' }
+
+          Get-WinOpsAuditAccount @audit | Export-WinOpsAuditReport -Path "$reports/after.json" -Title 'Test lab, second run'
+          $changes = @(Compare-WinOpsAuditReport "$reports/before.json" "$reports/after.json")
+          $changes | Format-Table -Wrap | Out-String -Width 200 | Write-Output
+          $changes | Export-WinOpsAuditReport -Path "$reports/changes.html" -Title 'Changes in the test lab between two runs'
+
+          $found = $changes | ForEach-Object { "$($_.Change) $($_.Rule) $($_.Name)" }
+          $expected = 'Removed AD-001 oscar.old', 'Added AD-003 nick.normal'
+          if (Compare-Object -ReferenceObject $expected -DifferenceObject $found) {
+            throw "The difference report should show exactly: $($expected -join ', '). It shows: $($found -join ', ')."
+          }
+
+      - name: Keep the reports of the test lab
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports
+          path: out/reports/
+          if-no-files-found: error
+
       # The inventory of the runner itself: real output from a real Windows, to read in the log.
       # Also when a test fails, to see what the system really gave.
       - name: Show the inventory of this runner
