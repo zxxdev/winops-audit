@@ -31,6 +31,10 @@ Linux containers.
 ./build.ps1 -Task LabDown         # stops and removes the test lab
 ```
 
+The tests tagged `Remote` audit the computer itself over WinRM. They are left out unless `-Remote`
+is given, and they need `RemoteUp` first, which turns WinRM on and adds a local administrator. It
+only runs on a GitHub Actions runner, which is thrown away after the job; never on your computer.
+
 Without Docker, add `-NoLab`: the tests tagged `Lab` are left out instead of failing. Test results
 (JUnit), coverage (JaCoCo) and what the tests need from the lab (its CA and a reader account,
 made new on every start) are written to `out/`, which Git ignores.
