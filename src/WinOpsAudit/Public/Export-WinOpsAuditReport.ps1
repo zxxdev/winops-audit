@@ -25,8 +25,9 @@ function Export-WinOpsAuditReport {
     )
 
     begin {
-        # Everything that can be wrong with the file is checked before the audit sends its first
-        # object, so a long audit does not run for nothing.
+        # The format, the folder and whether the file exists are checked before the audit sends
+        # its first object, so a long audit does not run for nothing. A mix of kinds in a CSV can
+        # only be seen at the end.
         $types = Get-ReportData
         $file = $PSCmdlet.GetUnresolvedProviderPathFromPSPath($Path)
         if (-not $Format) {
