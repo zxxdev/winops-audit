@@ -468,7 +468,7 @@ Describe 'Compare-WinOpsAuditReport' {
 
         It 'shows a change made on purpose between two runs, and nothing else' {
             # Locked cannot be listed: that error is the same in both runs and is not a finding.
-            $before = Join-Path $TestDrive 'before.json'
+            $before = Join-Path $TestDrive 'tree-before.json'
             Get-WinOpsAuditFolderPermission -Path $tree.Root -ErrorAction SilentlyContinue | Export-WinOpsAuditReport -Path $before
 
             # Full control for BUILTIN\Users on a clean folder (a new ACL-003), and the folder
@@ -479,7 +479,7 @@ Describe 'Compare-WinOpsAuditReport' {
             }
             [System.IO.Directory]::Delete((Join-Path $tree.Root 'Broken'), $true)
 
-            $after = Join-Path $TestDrive 'after.json'
+            $after = Join-Path $TestDrive 'tree-after.json'
             Get-WinOpsAuditFolderPermission -Path $tree.Root -ErrorAction SilentlyContinue | Export-WinOpsAuditReport -Path $after
 
             $changes = @(Compare-WinOpsAuditReport $before $after)
