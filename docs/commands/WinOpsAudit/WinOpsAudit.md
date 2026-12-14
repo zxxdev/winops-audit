@@ -14,9 +14,17 @@ title: WinOpsAudit Module
 
 ## Description
 
-Read-only audits for Windows administrators: inventory, certificates, folder permissions and Active Directory. Returns objects; never changes anything.
+Read-only audits for Windows administrators: inventory, certificates, folder permissions and Active Directory, with reports in HTML, CSV and JSON and a comparison of two runs. Returns objects; never changes what it audits.
 
 ## WinOpsAudit
+
+### [Compare-WinOpsAuditReport](Compare-WinOpsAuditReport.md)
+
+Compares two JSON reports of WinOpsAudit and returns what changed between the two runs.
+
+### [Export-WinOpsAuditReport](Export-WinOpsAuditReport.md)
+
+Writes the results of WinOpsAudit cmdlets to a report file: HTML, CSV or JSON.
 
 ### [Get-WinOpsAuditAccount](Get-WinOpsAuditAccount.md)
 

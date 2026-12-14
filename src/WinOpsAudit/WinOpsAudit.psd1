@@ -5,12 +5,14 @@
     Author               = 'zxxdev'
     CompanyName          = 'zxxdev'
     Copyright            = '(c) 2026 zxxdev. MIT License.'
-    Description          = 'Read-only audits for Windows administrators: inventory, certificates, folder permissions and Active Directory. Returns objects; never changes anything.'
+    Description          = 'Read-only audits for Windows administrators: inventory, certificates, folder permissions and Active Directory, with reports in HTML, CSV and JSON and a comparison of two runs. Returns objects; never changes what it audits.'
     PowerShellVersion    = '7.4'
     CompatiblePSEditions = @('Core')
 
     # Only read-only verbs: the tests fail if a Set-, Remove- or similar cmdlet is ever exported.
     FunctionsToExport    = @(
+        'Compare-WinOpsAuditReport'
+        'Export-WinOpsAuditReport'
         'Get-WinOpsAuditAccount'
         'Get-WinOpsAuditCertificate'
         'Get-WinOpsAuditFolderPermission'
