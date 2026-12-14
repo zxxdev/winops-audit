@@ -184,7 +184,8 @@ function Invoke-RemoteUp {
     if (-not $IsWindows) {
         throw 'RemoteUp makes a Windows computer one to audit over WinRM: run it on Windows.'
     }
-    if ($env:GITHUB_ACTIONS -ne 'true') {
+    # A self-hosted runner is not thrown away: only GitHub's own runners.
+    if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') {
         throw 'RemoteUp changes this computer: it turns WinRM on and adds a local administrator. It only runs on a GitHub Actions runner, which is thrown away after the job.'
     }
 
