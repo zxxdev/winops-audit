@@ -41,13 +41,16 @@ jobs:
       # Bootstrap installs the tools pinned in build/requirements.psd1; HelpCheck fails if the
       # built help differs from what is committed. On Linux, LabUp starts the test lab (a Samba
       # domain controller in Docker) for the tests tagged Lab. Windows runners cannot run Linux
-      # containers, so there those tests are left out with -NoLab.
+      # containers, so there those tests are left out with -NoLab. On Windows, RemoteUp turns
+      # WinRM on and adds a local administrator with a random password, kept in a vault, for the
+      # tests tagged Remote (-Remote): the runner audits itself over WinRM. The runner is thrown
+      # away after the job, with the account and the vault.
       - name: Build and check
         run: |
           if ($IsLinux) {
             ./build.ps1 -Task Bootstrap, Lint, LabUp, Test, HelpCheck
           } else {
-            ./build.ps1 -Task Bootstrap, Lint, Test, HelpCheck -NoLab
+            ./build.ps1 -Task Bootstrap, Lint, RemoteUp, Test, HelpCheck -NoLab -Remote
           }
 
       # The JUnit report of the tests, for the progress job. Also when a test fails: a failed
@@ -173,6 +176,25 @@ jobs:
           Get-WinOpsAuditInventory | Format-List | Out-String -Width 120 | Write-Output
           Get-WinOpsAuditUpdate | Out-String -Width 120 | Write-Output
           Get-WinOpsAuditSoftware -Name '*PowerShell*', 'Git*', '*Python*' | Out-String -Width 120 | Write-Output
+
+      # Over WinRM, as an administrator would run it: this runner with the credential from the
+      # vault next to a name that does not exist, and then this runner again with a wrong
+      # password (a random one). One answers, one does not, one refuses.
+      - name: Show audits over WinRM that answer, do not answer and refuse
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        run: |
+          $remote = Get-Content ./out/remote/remote.json -Raw | ConvertFrom-Json
+          Import-Module ./src/WinOpsAudit/WinOpsAudit.psd1
+          $audit = @(
+            Get-WinOpsAuditComputer -ComputerName $remote.computerName, 'no-such-computer.invalid' -SecretName $remote.secretName -Vault $remote.vault -ThrottleLimit 2 -TimeoutSeconds 60
+            $bytes = [byte[]]::new(24)
+            [System.Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
+            $wrong = [securestring]::new()
+            foreach ($byte in $bytes) { $wrong.AppendChar([char](65 + $byte % 26)) }
+            Get-WinOpsAuditComputer -ComputerName $remote.computerName -Credential ([pscredential]::new($remote.userName, $wrong))
+          )
+          $audit | Format-Table -Wrap | Out-String -Width 200 | Write-Output
+          $audit.Inventory | Where-Object { $_ } | Format-List | Out-String -Width 120 | Write-Output
 
       # The certificates, from the same runner: the trusted roots that expire within a year, and
       # what a few public servers send. badssl.com keeps test servers that are broken on purpose,
