@@ -14,7 +14,7 @@ title: WinOpsAudit Module
 
 ## Description
 
-Read-only audits for Windows administrators: inventory, certificates, folder permissions and Active Directory, with reports in HTML, CSV and JSON and a comparison of two runs. Returns objects; never changes what it audits.
+Read-only audits for Windows administrators: inventory, certificates, folder permissions and Active Directory, many computers at once over WinRM, with reports in HTML, CSV and JSON and a comparison of two runs. Returns objects; never changes what it audits.
 
 ## WinOpsAudit
 
@@ -34,13 +34,17 @@ Audits the accounts of an Active Directory domain: unused accounts, passwords th
 
 Lists the certificates in the certificate stores of this computer, with when they expire and what is wrong with them.
 
+### [Get-WinOpsAuditComputer](Get-WinOpsAuditComputer.md)
+
+Audits many computers at once over WinRM, and says for each one whether it answered and why not.
+
 ### [Get-WinOpsAuditFolderPermission](Get-WinOpsAuditFolderPermission.md)
 
 Audits the NTFS permissions of a folder and the folders inside it: broken inheritance, permissions given to users instead of groups, and full control where modify would do.
 
 ### [Get-WinOpsAuditInventory](Get-WinOpsAuditInventory.md)
 
-Describes this computer: hardware, operating system, domain and installed updates.
+Describes a computer: hardware, operating system, domain and installed updates.
 
 ### [Get-WinOpsAuditRule](Get-WinOpsAuditRule.md)
 
@@ -56,4 +60,4 @@ Connects to TLS servers and audits the certificate each one presents, and the ch
 
 ### [Get-WinOpsAuditUpdate](Get-WinOpsAuditUpdate.md)
 
-Lists the updates installed on this computer.
+Lists the updates installed on a computer.

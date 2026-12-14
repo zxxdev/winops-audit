@@ -4,11 +4,18 @@ function Get-WinOpsAuditUpdate {
     # .ExternalHelp WinOpsAudit-help.xml
     [CmdletBinding(HelpUri = 'https://github.com/zxxdev/winops-audit/blob/main/docs/commands/WinOpsAudit/Get-WinOpsAuditUpdate.md')]
     [OutputType('WinOpsAudit.Update')]
-    param()
+    param(
+        [Microsoft.Management.Infrastructure.CimSession] $CimSession
+    )
 
     Assert-WindowsHost -Cmdlet $PSCmdlet
+    # Through the session when there is one, so the updates are the other computer's.
+    $source = @{}
+    if ($CimSession) {
+        $source.CimSession = $CimSession
+    }
     try {
-        $fixes = @(Get-CimData -ClassName 'Win32_QuickFixEngineering')
+        $fixes = @(Get-CimData -ClassName 'Win32_QuickFixEngineering' @source)
     } catch {
         $PSCmdlet.ThrowTerminatingError($_)
     }

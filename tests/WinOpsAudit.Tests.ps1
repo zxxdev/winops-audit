@@ -62,13 +62,29 @@ Describe 'The module' {
         $writingLdapRequests = 'AddRequest', 'ModifyRequest', 'DeleteRequest', 'ModifyDNRequest', 'ExtendedRequest'
         $ldapSender = 'Search-LdapDirectory.ps1'
 
-        # The one file the module writes is the report it is asked for (ADR 0007), in
-        # Export-WinOpsAuditReport and nowhere else: one call to File.WriteAllText for a file of its
-        # own beside the report, one to File.Move to put it in place of the report, and one to
-        # File.Delete to clear it away when the move fails.
-        $reportWriter = 'Export-WinOpsAuditReport.ps1'
-        $reportCalls = 'WriteAllText', 'Move', 'Delete'
-        $reportWrites = @()
+        # The few calls above that are allowed, each in one file only and each exactly once, so an
+        # exception cannot spread or linger after the code that needed it is gone:
+        # - The one file the module writes is the report it is asked for (ADR 0007), in
+        #   Export-WinOpsAuditReport: File.WriteAllText for a file of its own beside the report,
+        #   File.Move to put it in place of the report, and File.Delete to clear it away when the
+        #   move fails.
+        # - A remote audit opens the CIM session it reads through, and closes it.
+        # - The parallel engine (ADR 0008) makes the PowerShell instances of its runspaces, and
+        #   makes the work again from its text inside each runspace.
+        $allowed = @{
+            'Export-WinOpsAuditReport.ps1' = '[System.IO.File]::WriteAllText', '[System.IO.File]::Move', '[System.IO.File]::Delete'
+            'Get-RemoteInventory.ps1'      = 'New-CimSession', 'Remove-CimSession'
+            'Get-ParallelResult.ps1'       = '[powershell]::Create', '[scriptblock]::Create'
+        }
+        $used = @{}
+        $allow = {
+            param([string] $file, [string] $call)
+            if ($allowed.ContainsKey($file) -and $call -in $allowed[$file]) {
+                $used[$file] = @($used[$file]) + $call | Where-Object { $_ }
+                return $true
+            }
+            $false
+        }
 
         $files = @(Get-ChildItem -Path (Join-Path $PSScriptRoot '../src') -Recurse -Include '*.ps1', '*.psm1')
         $files.Count | Should -BeGreaterThan 10 -Because 'the test must read the code of the module'
@@ -83,7 +99,8 @@ Describe 'The module' {
             $commands = $tree.FindAll({ param($node) $node -is [System.Management.Automation.Language.CommandAst] }, $true)
             foreach ($command in $commands) {
                 $name = $command.GetCommandName()
-                if ($name -and ($name -split '-')[0] -in $writingVerbs -and $name -notin $harmless) {
+                if ($name -and ($name -split '-')[0] -in $writingVerbs -and $name -notin $harmless -and
+                    -not (& $allow $file.Name $name)) {
                     "$($file.Name): $name"
                 }
                 if ($name -eq 'New-Object') {
@@ -98,13 +115,8 @@ Describe 'The module' {
             $calls = $tree.FindAll({ param($node) $node -is [System.Management.Automation.Language.InvokeMemberExpressionAst] }, $true)
             foreach ($call in $calls) {
                 if ($call.Member -is [System.Management.Automation.Language.StringConstantExpressionAst] -and
-                    $call.Member.Value -in $reportCalls -and $file.Name -eq $reportWriter -and
-                    "$($call.Expression)" -eq '[System.IO.File]') {
-                    $reportWrites += $call.Member.Value
-                    continue
-                }
-                if ($call.Member -is [System.Management.Automation.Language.StringConstantExpressionAst] -and
-                    $call.Member.Value -in $writingMethods) {
+                    $call.Member.Value -in $writingMethods -and
+                    -not ($call.Static -and (& $allow $file.Name "$($call.Expression)::$($call.Member.Value)"))) {
                     "$($file.Name): .$($call.Member.Value)()"
                 }
                 if ($call.Member -is [System.Management.Automation.Language.StringConstantExpressionAst] -and
@@ -122,7 +134,9 @@ Describe 'The module' {
             }
         }
         $found | Should -BeNullOrEmpty -Because 'the module must not change anything'
-        $reportWrites | Should -Be $reportCalls -Because 'the report is written in one place only'
+        foreach ($file in $allowed.Keys) {
+            @($used[$file] | Sort-Object) | Should -Be @($allowed[$file] | Sort-Object) -Because "$file may make these calls once each, and still needs them"
+        }
     }
 
     It 'documents every exported cmdlet: synopsis, description, an example and each parameter' {

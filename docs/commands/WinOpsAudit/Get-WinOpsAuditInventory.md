@@ -13,14 +13,14 @@ title: Get-WinOpsAuditInventory
 
 ## SYNOPSIS
 
-Describes this computer: hardware, operating system, domain and installed updates.
+Describes a computer: hardware, operating system, domain and installed updates.
 
 ## SYNTAX
 
 ### __AllParameterSets
 
 ```
-Get-WinOpsAuditInventory [<CommonParameters>]
+Get-WinOpsAuditInventory [-CimSession <CimSession>] [<CommonParameters>]
 ```
 
 ## ALIASES
@@ -29,7 +29,7 @@ This cmdlet has no aliases.
 
 ## DESCRIPTION
 
-Returns one object for the computer it runs on, read through CIM: who made it and which model it is, its serial number and firmware version, its processors and memory, its operating system, when it was installed and last started, the domain it belongs to, and how many updates are installed and when the last one was.
+Returns one object for the computer it runs on, or for the one a CIM session is open to, read through CIM: who made it and which model it is, its serial number and firmware version, its processors and memory, its operating system, when it was installed and last started, the domain it belongs to, and how many updates are installed and when the last one was.
 
 Every property is a plain value, so the object can be filtered, exported to CSV or JSON, or saved and compared with a later run. The list of updates itself comes from Get-WinOpsAuditUpdate.
 
@@ -59,7 +59,38 @@ Get-WinOpsAuditInventory | Export-Csv -Path .\inventory.csv -NoTypeInformation
 
 Every property is a single value, so each becomes one column of the CSV file.
 
+### Example 4: Another computer, through a CIM session
+
+```powershell
+$session = New-CimSession -ComputerName srv-file01
+Get-WinOpsAuditInventory -CimSession $session
+Remove-CimSession $session
+```
+
+For many computers at once, Get-WinOpsAuditComputer opens and closes the sessions itself.
+
 ## PARAMETERS
+
+### -CimSession
+
+An open CIM session to the computer to describe, from New-CimSession. Without it, this computer is described. The session is used as it is and left open.
+
+```yaml
+Type: Microsoft.Management.Infrastructure.CimSession
+DefaultValue: ''
+SupportsWildcards: false
+Aliases: []
+ParameterSets:
+- Name: (All)
+  Position: Named
+  IsRequired: false
+  ValueFromPipeline: false
+  ValueFromPipelineByPropertyName: false
+  ValueFromRemainingArguments: false
+DontShow: false
+AcceptedValues: []
+HelpMessage: ''
+```
 
 ### CommonParameters
 
@@ -87,5 +118,6 @@ The data comes from the CIM classes Win32_ComputerSystem, Win32_OperatingSystem,
 ## RELATED LINKS
 
 - [Get-WinOpsAuditUpdate](Get-WinOpsAuditUpdate.md)
+- [Get-WinOpsAuditComputer](Get-WinOpsAuditComputer.md)
 - [Get-WinOpsAuditSoftware](Get-WinOpsAuditSoftware.md)
 - [Project on GitHub](https://github.com/zxxdev/winops-audit)

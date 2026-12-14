@@ -881,6 +881,274 @@ Get-WinOpsAuditCertificate -StoreLocation CurrentUser -StoreName Root -ExpiringI
   </command:command>
   <command:command>
     <command:details>
+      <command:name>Get-WinOpsAuditComputer</command:name>
+      <maml:description>
+        <maml:para>Audits many computers at once over WinRM, and says for each one whether it answered and why not.</maml:para>
+      </maml:description>
+      <command:verb>Get</command:verb>
+      <command:noun>WinOpsAuditComputer</command:noun>
+    </command:details>
+    <maml:description>
+      <maml:para>Connects to each computer over WinRM with CIM and reads the same inventory as Get-WinOpsAuditInventory: hardware, operating system, domain and installed updates. Nothing has to be installed on the computers, only WinRM turned on, as it is on Windows Server by default.
+
+Several computers are audited at the same time, never more than ThrottleLimit. Each one is one result: a computer that does not answer, refuses the credential, fails or takes longer than TimeoutSeconds is one row with its Status and the reason, and the others go on. Results come as each computer ends, not in the order given, so the first ones can be read while the slow ones are still running.
+
+Status is one of:
+
+- Ok: the inventory was read. Reason holds any error it wrote on the way, such as updates it could not read.
+- NoResponse: the computer could not be reached: the name does not resolve, it is off, or WinRM does not listen there.
+- AccessDenied: the computer answered and refused: wrong password, an account without rights, or (outside a domain) a computer this one does not trust.
+- TimedOut: no result within TimeoutSeconds. The computer is left behind and its place goes to the next one.
+- Error: anything else, with the message in Reason.
+
+The credential can be given as a PSCredential, or read from a SecretManagement vault with SecretName, so that no password is written in a script. Without either, the current user's own logon is used, which is the usual way inside a domain. The password is never turned into text, nor written in the output, the verbose messages or the errors.
+
+It only runs on Windows. Nothing is changed on any computer.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem>
+        <maml:name>Get-WinOpsAuditComputer</maml:name>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="false" position="0" aliases="DNSHostName, Name, CN">
+          <maml:name>ComputerName</maml:name>
+          <maml:description />
+          <command:parameterValue required="true" variableLength="false">string[]</command:parameterValue>
+          <dev:type>
+            <maml:name>System.String[]</maml:name>
+          </dev:type>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="false" position="named" aliases="none">
+          <maml:name>Credential</maml:name>
+          <maml:description />
+          <command:parameterValue required="true" variableLength="false">pscredential</command:parameterValue>
+          <dev:type>
+            <maml:name>System.Management.Automation.PSCredential</maml:name>
+          </dev:type>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="false" position="named" aliases="none">
+          <maml:name>ThrottleLimit</maml:name>
+          <maml:description />
+          <command:parameterValue required="true" variableLength="false">int</command:parameterValue>
+          <dev:type>
+            <maml:name>System.Int32</maml:name>
+          </dev:type>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="false" position="named" aliases="none">
+          <maml:name>TimeoutSeconds</maml:name>
+          <maml:description />
+          <command:parameterValue required="true" variableLength="false">int</command:parameterValue>
+          <dev:type>
+            <maml:name>System.Int32</maml:name>
+          </dev:type>
+        </command:parameter>
+      </command:syntaxItem>
+      <command:syntaxItem>
+        <maml:name>Get-WinOpsAuditComputer</maml:name>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="false" position="0" aliases="DNSHostName, Name, CN">
+          <maml:name>ComputerName</maml:name>
+          <maml:description />
+          <command:parameterValue required="true" variableLength="false">string[]</command:parameterValue>
+          <dev:type>
+            <maml:name>System.String[]</maml:name>
+          </dev:type>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="false" position="named" aliases="none">
+          <maml:name>SecretName</maml:name>
+          <maml:description />
+          <command:parameterValue required="true" variableLength="false">string</command:parameterValue>
+          <dev:type>
+            <maml:name>System.String</maml:name>
+          </dev:type>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="false" position="named" aliases="none">
+          <maml:name>Vault</maml:name>
+          <maml:description />
+          <command:parameterValue required="true" variableLength="false">string</command:parameterValue>
+          <dev:type>
+            <maml:name>System.String</maml:name>
+          </dev:type>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="false" position="named" aliases="none">
+          <maml:name>ThrottleLimit</maml:name>
+          <maml:description />
+          <command:parameterValue required="true" variableLength="false">int</command:parameterValue>
+          <dev:type>
+            <maml:name>System.Int32</maml:name>
+          </dev:type>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="false" position="named" aliases="none">
+          <maml:name>TimeoutSeconds</maml:name>
+          <maml:description />
+          <command:parameterValue required="true" variableLength="false">int</command:parameterValue>
+          <dev:type>
+            <maml:name>System.Int32</maml:name>
+          </dev:type>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="true (ByValue, ByPropertyName)" position="0" aliases="DNSHostName, Name, CN">
+        <maml:name>ComputerName</maml:name>
+        <maml:description>
+          <maml:para>One or more computers, by name or IP address. Each one is audited once, however many times it comes. Takes names from the pipeline, as text or as a property named ComputerName, DNSHostName, Name or CN, the first of them the object has.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="true">System.String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>System.String[]</maml:name>
+        </dev:type>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="false" position="Named" aliases="none">
+        <maml:name>Credential</maml:name>
+        <maml:description>
+          <maml:para>The account to connect as, for every computer. Without it, the current user's own logon is used. Outside a domain, WinRM only sends a password to the computers listed in its TrustedHosts setting.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="true">System.Management.Automation.PSCredential</command:parameterValue>
+        <dev:type>
+          <maml:name>System.Management.Automation.PSCredential</maml:name>
+        </dev:type>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="false" position="Named" aliases="none">
+        <maml:name>SecretName</maml:name>
+        <maml:description>
+          <maml:para>The name of a secret in a SecretManagement vault that holds the credential to connect as. It is read once, before any computer is reached: if it cannot be read, or it is not a credential, the cmdlet stops with an error and audits nothing.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="true">System.String</command:parameterValue>
+        <dev:type>
+          <maml:name>System.String</maml:name>
+        </dev:type>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="false" position="Named" aliases="none">
+        <maml:name>ThrottleLimit</maml:name>
+        <maml:description>
+          <maml:para>How many computers are audited at the same time, from 1 to 64. 8 unless told otherwise. A computer waiting its turn has not been reached yet.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="true">System.Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>System.Int32</maml:name>
+        </dev:type>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="false" position="Named" aliases="none">
+        <maml:name>TimeoutSeconds</maml:name>
+        <maml:description>
+          <maml:para>How long each computer has, from 1 to 3600 seconds, counted from when its turn starts. 60 unless told otherwise. A computer that takes longer is TimedOut, and the next one takes its place. The same time is given to WinRM for each operation.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="true">System.Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>System.Int32</maml:name>
+        </dev:type>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="false" position="Named" aliases="none">
+        <maml:name>Vault</maml:name>
+        <maml:description>
+          <maml:para>The vault that holds the secret. Without it, SecretManagement looks in every registered vault, the default one first.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="true">System.String</command:parameterValue>
+        <dev:type>
+          <maml:name>System.String</maml:name>
+        </dev:type>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>System.String</maml:name>
+        </dev:type>
+        <maml:description>
+          <maml:para>The names of the computers, as text or as a property named ComputerName, DNSHostName, Name or CN.</maml:para>
+        </maml:description>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>WinOpsAudit.ComputerAudit</maml:name>
+        </dev:type>
+        <maml:description>
+          <maml:para>One object per computer, with the properties ComputerName (as it was given), Status, Reason, CheckedAt (when its turn started, in UTC), Duration and Inventory (the WinOpsAudit.Inventory object of Get-WinOpsAuditInventory, or empty when Status is not Ok). The default table shows ComputerName, Status, the seconds it took, the operating system and Reason.</maml:para>
+        </maml:description>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para>Each computer is reached from this one only: the audit never hops from one server to another, so the credential is not needed beyond the computer it is sent to. The work runs in a pool of runspaces of its own, so ThrottleLimit applies to this call alone. Why it works this way, and what it was tested against, is explained in ADR 0008 of the project. This is audit rule INV-001, on many computers.</maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>--------- Example 1: A few servers, as the current user ---------</maml:title>
+        <maml:introduction>
+          <maml:para>```powershell
+Get-WinOpsAuditComputer -ComputerName srv-file01, srv-sql01, srv-web01
+```</maml:para>
+        </maml:introduction>
+        <dev:code />
+        <dev:remarks />
+      </command:example>
+      <command:example>
+        <maml:title>--------- Example 2: Every server of an OU, 20 at a time, only the ones that failed ---------</maml:title>
+        <maml:introduction>
+          <maml:para>```powershell
+Get-ADComputer -Filter * -SearchBase 'OU=Servers,DC=contoso,DC=test' |
+    Get-WinOpsAuditComputer -ThrottleLimit 20 -TimeoutSeconds 30 |
+    Where-Object Status -ne 'Ok'
+```</maml:para>
+          <maml:para>&#x80;</maml:para>
+          <maml:para>The objects of Get-ADComputer have a DNSHostName property, the full name, which is taken before their short Name: Kerberos needs the full one.</maml:para>
+        </maml:introduction>
+        <dev:code />
+        <dev:remarks />
+      </command:example>
+      <command:example>
+        <maml:title>--------- Example 3: The credential from a vault ---------</maml:title>
+        <maml:introduction>
+          <maml:para>```powershell
+Get-Content .\servers.txt | Get-WinOpsAuditComputer -SecretName 'audit-reader' -Vault 'AuditVault'
+```</maml:para>
+          <maml:para>&#x80;</maml:para>
+          <maml:para>The secret has to be a credential: a user name and a password together, stored once with `Set-Secret -Name 'audit-reader' -Vault 'AuditVault' -Secret (Get-Credential)`. This needs the Microsoft.PowerShell.SecretManagement module and a vault, such as Microsoft.PowerShell.SecretStore.</maml:para>
+        </maml:introduction>
+        <dev:code />
+        <dev:remarks />
+      </command:example>
+      <command:example>
+        <maml:title>--------- Example 4: A report of the fleet ---------</maml:title>
+        <maml:introduction>
+          <maml:para>```powershell
+$audit = Get-WinOpsAuditComputer -ComputerName (Get-Content .\servers.txt)
+$audit | Export-WinOpsAuditReport -Path .\computers.html
+$audit.Inventory | Export-WinOpsAuditReport -Path .\inventory.csv
+```</maml:para>
+          <maml:para>&#x80;</maml:para>
+          <maml:para>The first report has one row per computer with its status; the second, the inventory of the ones that answered.</maml:para>
+        </maml:introduction>
+        <dev:code />
+        <dev:remarks />
+      </command:example>
+    </command:examples>
+    <command:relatedLinks>
+      <maml:navigationLink>
+        <maml:linkText>Online Version</maml:linkText>
+        <maml:uri>https://github.com/zxxdev/winops-audit/blob/main/docs/commands/WinOpsAudit/Get-WinOpsAuditComputer.md</maml:uri>
+      </maml:navigationLink>
+      <maml:navigationLink>
+        <maml:linkText>Get-WinOpsAuditInventory</maml:linkText>
+        <maml:uri>Get-WinOpsAuditInventory.md</maml:uri>
+      </maml:navigationLink>
+      <maml:navigationLink>
+        <maml:linkText>Export-WinOpsAuditReport</maml:linkText>
+        <maml:uri>Export-WinOpsAuditReport.md</maml:uri>
+      </maml:navigationLink>
+      <maml:navigationLink>
+        <maml:linkText>ADR 0008: many computers at once, over WinRM</maml:linkText>
+        <maml:uri>https://github.com/zxxdev/winops-audit/blob/main/docs/adr/0008-many-computers-over-winrm.md</maml:uri>
+      </maml:navigationLink>
+      <maml:navigationLink>
+        <maml:linkText>Project on GitHub</maml:linkText>
+        <maml:uri>https://github.com/zxxdev/winops-audit</maml:uri>
+      </maml:navigationLink>
+    </command:relatedLinks>
+  </command:command>
+  <command:command>
+    <command:details>
       <command:name>Get-WinOpsAuditFolderPermission</command:name>
       <maml:description>
         <maml:para>Audits the NTFS permissions of a folder and the folders inside it: broken inheritance, permissions given to users instead of groups, and full control where modify would do.</maml:para>
@@ -1059,13 +1327,13 @@ Get-ChildItem -Path D:\Shares -Directory | Get-WinOpsAuditFolderPermission -Dept
     <command:details>
       <command:name>Get-WinOpsAuditInventory</command:name>
       <maml:description>
-        <maml:para>Describes this computer: hardware, operating system, domain and installed updates.</maml:para>
+        <maml:para>Describes a computer: hardware, operating system, domain and installed updates.</maml:para>
       </maml:description>
       <command:verb>Get</command:verb>
       <command:noun>WinOpsAuditInventory</command:noun>
     </command:details>
     <maml:description>
-      <maml:para>Returns one object for the computer it runs on, read through CIM: who made it and which model it is, its serial number and firmware version, its processors and memory, its operating system, when it was installed and last started, the domain it belongs to, and how many updates are installed and when the last one was.
+      <maml:para>Returns one object for the computer it runs on, or for the one a CIM session is open to, read through CIM: who made it and which model it is, its serial number and firmware version, its processors and memory, its operating system, when it was installed and last started, the domain it belongs to, and how many updates are installed and when the last one was.
 
 Every property is a plain value, so the object can be filtered, exported to CSV or JSON, or saved and compared with a later run. The list of updates itself comes from Get-WinOpsAuditUpdate.
 
@@ -1076,9 +1344,28 @@ It only runs on Windows. Nothing is changed.</maml:para>
     <command:syntax>
       <command:syntaxItem>
         <maml:name>Get-WinOpsAuditInventory</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="false" position="named" aliases="none">
+          <maml:name>CimSession</maml:name>
+          <maml:description />
+          <command:parameterValue required="true" variableLength="false">CimSession</command:parameterValue>
+          <dev:type>
+            <maml:name>Microsoft.Management.Infrastructure.CimSession</maml:name>
+          </dev:type>
+        </command:parameter>
       </command:syntaxItem>
     </command:syntax>
-    <command:parameters />
+    <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="false" position="Named" aliases="none">
+        <maml:name>CimSession</maml:name>
+        <maml:description>
+          <maml:para>An open CIM session to the computer to describe, from New-CimSession. Without it, this computer is described. The session is used as it is and left open.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="true">Microsoft.Management.Infrastructure.CimSession</command:parameterValue>
+        <dev:type>
+          <maml:name>Microsoft.Management.Infrastructure.CimSession</maml:name>
+        </dev:type>
+      </command:parameter>
+    </command:parameters>
     <command:inputTypes>
       <command:inputType>
         <dev:type>
@@ -1137,6 +1424,20 @@ Get-WinOpsAuditInventory | Export-Csv -Path .\inventory.csv -NoTypeInformation
         <dev:code />
         <dev:remarks />
       </command:example>
+      <command:example>
+        <maml:title>--------- Example 4: Another computer, through a CIM session ---------</maml:title>
+        <maml:introduction>
+          <maml:para>```powershell
+$session = New-CimSession -ComputerName srv-file01
+Get-WinOpsAuditInventory -CimSession $session
+Remove-CimSession $session
+```</maml:para>
+          <maml:para>&#x80;</maml:para>
+          <maml:para>For many computers at once, Get-WinOpsAuditComputer opens and closes the sessions itself.</maml:para>
+        </maml:introduction>
+        <dev:code />
+        <dev:remarks />
+      </command:example>
     </command:examples>
     <command:relatedLinks>
       <maml:navigationLink>
@@ -1146,6 +1447,10 @@ Get-WinOpsAuditInventory | Export-Csv -Path .\inventory.csv -NoTypeInformation
       <maml:navigationLink>
         <maml:linkText>Get-WinOpsAuditUpdate</maml:linkText>
         <maml:uri>Get-WinOpsAuditUpdate.md</maml:uri>
+      </maml:navigationLink>
+      <maml:navigationLink>
+        <maml:linkText>Get-WinOpsAuditComputer</maml:linkText>
+        <maml:uri>Get-WinOpsAuditComputer.md</maml:uri>
       </maml:navigationLink>
       <maml:navigationLink>
         <maml:linkText>Get-WinOpsAuditSoftware</maml:linkText>
@@ -1620,13 +1925,13 @@ Import-Csv .\servers.csv | Get-WinOpsAuditTlsCertificate -CertificateAuthority $
     <command:details>
       <command:name>Get-WinOpsAuditUpdate</command:name>
       <maml:description>
-        <maml:para>Lists the updates installed on this computer.</maml:para>
+        <maml:para>Lists the updates installed on a computer.</maml:para>
       </maml:description>
       <command:verb>Get</command:verb>
       <command:noun>WinOpsAuditUpdate</command:noun>
     </command:details>
     <maml:description>
-      <maml:para>Returns one object per installed update, read from the CIM class Win32_QuickFixEngineering: its KB number, its kind (Update, Security Update...), when it was installed and by whom. The oldest come first; updates with no known date come before them.
+      <maml:para>Returns one object per installed update of the computer it runs on, or of the one a CIM session is open to, read from the CIM class Win32_QuickFixEngineering: its KB number, its kind (Update, Security Update...), when it was installed and by whom. The oldest come first; updates with no known date come before them.
 
 Windows keeps the install date as text, in more than one format. It is turned into a date, and left empty when Windows does not record it, rather than guessed.
 
@@ -1635,9 +1940,28 @@ It only runs on Windows. Nothing is changed.</maml:para>
     <command:syntax>
       <command:syntaxItem>
         <maml:name>Get-WinOpsAuditUpdate</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="false" position="named" aliases="none">
+          <maml:name>CimSession</maml:name>
+          <maml:description />
+          <command:parameterValue required="true" variableLength="false">CimSession</command:parameterValue>
+          <dev:type>
+            <maml:name>Microsoft.Management.Infrastructure.CimSession</maml:name>
+          </dev:type>
+        </command:parameter>
       </command:syntaxItem>
     </command:syntax>
-    <command:parameters />
+    <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="false" position="Named" aliases="none">
+        <maml:name>CimSession</maml:name>
+        <maml:description>
+          <maml:para>An open CIM session to the computer whose updates to list, from New-CimSession. Without it, the updates of this computer are listed. The session is used as it is and left open.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="true">Microsoft.Management.Infrastructure.CimSession</command:parameterValue>
+        <dev:type>
+          <maml:name>Microsoft.Management.Infrastructure.CimSession</maml:name>
+        </dev:type>
+      </command:parameter>
+    </command:parameters>
     <command:inputTypes>
       <command:inputType>
         <dev:type>
@@ -1691,6 +2015,18 @@ Get-WinOpsAuditUpdate | Where-Object HotFixId -eq 'KB5001001'
         <maml:introduction>
           <maml:para>```powershell
 Get-WinOpsAuditUpdate | Where-Object InstalledOn -gt (Get-Date).AddDays(-30)
+```</maml:para>
+        </maml:introduction>
+        <dev:code />
+        <dev:remarks />
+      </command:example>
+      <command:example>
+        <maml:title>--------- Example 4: The updates of another computer, through a CIM session ---------</maml:title>
+        <maml:introduction>
+          <maml:para>```powershell
+$session = New-CimSession -ComputerName srv-file01
+Get-WinOpsAuditUpdate -CimSession $session
+Remove-CimSession $session
 ```</maml:para>
         </maml:introduction>
         <dev:code />

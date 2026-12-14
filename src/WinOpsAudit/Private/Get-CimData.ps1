@@ -1,7 +1,7 @@
 function Get-CimData {
     <#
     .SYNOPSIS
-    Reads every instance of one CIM class on this computer.
+    Reads every instance of one CIM class, on this computer or through a CIM session.
 
     .DESCRIPTION
     Private helper: the only place the module calls Get-CimInstance. The tests replace it with
@@ -12,8 +12,15 @@ function Get-CimData {
     [OutputType('Microsoft.Management.Infrastructure.CimInstance')]
     param(
         [Parameter(Mandatory)]
-        [string] $ClassName
+        [string] $ClassName,
+
+        # Another computer, already connected. Without it, this computer.
+        [Microsoft.Management.Infrastructure.CimSession] $CimSession
     )
 
-    Get-CimInstance -ClassName $ClassName -ErrorAction Stop
+    $query = @{ ClassName = $ClassName; ErrorAction = 'Stop' }
+    if ($CimSession) {
+        $query.CimSession = $CimSession
+    }
+    Get-CimInstance @query
 }
