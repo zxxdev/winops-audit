@@ -11,11 +11,11 @@ can filter, export and compare, and nothing is ever changed.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://zxxdev.github.io/winops-audit/screenshots/accounts-dark.png">
-  <img src="https://zxxdev.github.io/winops-audit/screenshots/accounts-light.png" width="1280" alt="The HTML report of an Active Directory audit of the test lab: the number of findings by severity, a summary by section, and a table with each finding's severity, rule, account and detail, such as an administrator who is a direct member of Domain Admins.">
+  <img src="https://zxxdev.github.io/winops-audit/screenshots/accounts-light.png" width="1024" alt="The HTML report of an Active Directory audit of the test lab: the number of findings by severity and a table with each finding's severity, rule, account and detail, such as an administrator who is a direct member of Domain Admins.">
 </picture>
 
-<sub>The HTML report of the [test lab](#the-test-lab)'s Active Directory, as CI writes it on every
-push to `main` and Chrome shows it ([how](#progress-and-pictures-made-by-ci)).</sub>
+<sub>The HTML report of the [test lab](#the-test-lab)'s Active Directory, written by CI on every
+push to `main` and pictured by Chrome with no window ([how](#progress-and-pictures-made-by-ci)).</sub>
 
 > **Status: early.** The four areas work: the inventory, the certificates, the folder permissions
 > and the Active Directory accounts, and their results can be written as reports and compared
@@ -289,7 +289,7 @@ And the same difference as an HTML report, from the latest push to `main`:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://zxxdev.github.io/winops-audit/screenshots/changes-dark.png">
-  <img src="https://zxxdev.github.io/winops-audit/screenshots/changes-light.png" width="1280" alt="The HTML report of the changes between two audits of the test lab: one finding added, AD-003 for nick.normal, now a direct member of Domain Admins, and one removed, AD-001 for oscar.old, an account not used for 400 days that was disabled.">
+  <img src="https://zxxdev.github.io/winops-audit/screenshots/changes-light.png" width="1024" alt="The HTML report of the changes between two audits of the test lab: one finding added, AD-003 for nick.normal, now a direct member of Domain Admins, and one removed, AD-001 for oscar.old, an account not used for 400 days that was disabled.">
 </picture>
 
 The full help of each cmdlet is in [docs/commands](docs/commands/WinOpsAudit/WinOpsAudit.md), and

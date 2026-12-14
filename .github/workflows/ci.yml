@@ -136,11 +136,13 @@ jobs:
             throw "The difference report should show exactly: $($expected -join ', '). It shows: $($found -join ', ')."
           }
 
-          # The pictures in the README, light and dark, published on Pages with the badges.
+          # The pictures in the README, light and dark, published on Pages with the badges. Each
+          # height is where the report's content ends, plus 24 pixels, measured with the test
+          # lab as it is seeded: if the lab or the report changes, measure again.
           $screenshots = New-Item -ItemType Directory -Path ./out/screenshots -Force
-          foreach ($name in 'accounts', 'changes') {
+          foreach ($picture in @{ Name = 'accounts'; Height = 900 }, @{ Name = 'changes'; Height = 556 }) {
             foreach ($scheme in 'Light', 'Dark') {
-              ./build/Save-ReportScreenshot.ps1 -Path "$reports/$name.html" -ColorScheme $scheme -Destination "$screenshots/$name-$($scheme.ToLowerInvariant()).png"
+              ./build/Save-ReportScreenshot.ps1 -Path "$reports/$($picture.Name).html" -Height $picture.Height -ColorScheme $scheme -Destination "$screenshots/$($picture.Name)-$($scheme.ToLowerInvariant()).png"
             }
           }
 
