@@ -81,7 +81,7 @@ p{margin:0 0 8px}
 .meta,footer{color:var(--muted)}
 footer{margin-top:40px;padding-bottom:32px;font-size:12px}
 a{color:var(--link)}
-abbr{text-decoration:underline dotted;cursor:help}
+abbr{text-decoration:underline dotted;cursor:help;white-space:nowrap}
 .totals{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}
 .total{border:1px solid var(--line);border-left:4px solid var(--none-fg);border-radius:6px;padding:8px 16px;min-width:112px}
 .total b{display:block;font-size:24px;line-height:32px;font-variant-numeric:tabular-nums}
