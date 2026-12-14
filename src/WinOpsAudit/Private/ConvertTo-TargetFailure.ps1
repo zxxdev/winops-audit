@@ -76,7 +76,13 @@ function ConvertTo-TargetFailure {
             if ($data -and $data.Value) {
                 $code = $data.Value.PSObject.Properties['CimInstanceProperties']
                 if ($code -and $code.Value -and $code.Value['error_Code']) {
-                    '{0:X8}' -f [uint32] $code.Value['error_Code'].Value
+                    $value = [uint32] $code.Value['error_Code'].Value
+                    # WinRM often gives the plain Windows error (5 for access denied), which is
+                    # the HRESULT 0x8007xxxx of the lists.
+                    if ($value -lt 0x10000) {
+                        $value = $value -bor 0x80070000
+                    }
+                    '{0:X8}' -f $value
                 }
             }
         }
