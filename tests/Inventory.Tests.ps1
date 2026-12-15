@@ -37,7 +37,7 @@ AfterAll {
     Remove-Module WinOpsAudit -ErrorAction Ignore
 }
 
-Describe 'Get-WinOpsAuditInventory (INV-001)' {
+Describe 'Get-WinOpsAuditInventory (@cmdlet.inventory, @inv-001)' {
     BeforeEach {
         Mock -ModuleName WinOpsAudit Test-WindowsHost { $true }
         Mock -ModuleName WinOpsAudit Get-CimData -ParameterFilter { $ClassName -eq 'Win32_ComputerSystem' } {
@@ -145,7 +145,7 @@ Describe 'Get-WinOpsAuditInventory (INV-001)' {
     }
 }
 
-Describe 'Get-WinOpsAuditUpdate (INV-001)' {
+Describe 'Get-WinOpsAuditUpdate (@cmdlet.update, @inv-001)' {
     BeforeEach {
         Mock -ModuleName WinOpsAudit Test-WindowsHost { $true }
         Mock -ModuleName WinOpsAudit Get-CimData -ParameterFilter { $ClassName -eq 'Win32_QuickFixEngineering' } {
@@ -233,7 +233,7 @@ Describe 'Dates as Windows writes them' {
     }
 }
 
-Describe 'Get-WinOpsAuditSoftware (INV-002)' {
+Describe 'Get-WinOpsAuditSoftware (@cmdlet.software, @inv-002)' {
     BeforeEach {
         Mock -ModuleName WinOpsAudit Test-WindowsHost { $true }
         Mock -ModuleName WinOpsAudit Get-UninstallEntry -ParameterFilter { $View -eq 'Machine64' } {

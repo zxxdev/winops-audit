@@ -49,7 +49,8 @@ Describe 'The module' {
         'RemoveAccessRule', 'RemoveAccessRuleAll', 'RemoveAccessRuleSpecific', 'PurgeAccessRules',
         'ResetAccessRule', 'ModifyAccessRule', 'SetOwner', 'SetGroup', 'SetSecurityDescriptorBinaryForm',
         'Delete', 'MoveTo', 'CopyTo', 'Create', 'CreateSubdirectory', 'SetValue', 'DeleteValue',
-        'CreateSubKey', 'DeleteSubKey', 'DeleteSubKeyTree', 'WriteAllText', 'WriteAllBytes', 'AppendAllText'
+        'CreateSubKey', 'DeleteSubKey', 'DeleteSubKeyTree', 'WriteAllText', 'WriteAllBytes', 'AppendAllText',
+        'Move'
 
         # Native Windows calls declared in C# (Add-Type) are checked by name: only these may appear.
         $allowedNativeCalls = @('LookupAccountSid')
@@ -60,6 +61,14 @@ Describe 'The module' {
         # it can change a password.
         $writingLdapRequests = 'AddRequest', 'ModifyRequest', 'DeleteRequest', 'ModifyDNRequest', 'ExtendedRequest'
         $ldapSender = 'Search-LdapDirectory.ps1'
+
+        # The one file the module writes is the report it is asked for (ADR 0007), in
+        # Export-WinOpsAuditReport and nowhere else: one call to File.WriteAllText for a file of its
+        # own beside the report, one to File.Move to put it in place of the report, and one to
+        # File.Delete to clear it away when the move fails.
+        $reportWriter = 'Export-WinOpsAuditReport.ps1'
+        $reportCalls = 'WriteAllText', 'Move', 'Delete'
+        $reportWrites = @()
 
         $files = @(Get-ChildItem -Path (Join-Path $PSScriptRoot '../src') -Recurse -Include '*.ps1', '*.psm1')
         $files.Count | Should -BeGreaterThan 10 -Because 'the test must read the code of the module'
@@ -89,6 +98,12 @@ Describe 'The module' {
             $calls = $tree.FindAll({ param($node) $node -is [System.Management.Automation.Language.InvokeMemberExpressionAst] }, $true)
             foreach ($call in $calls) {
                 if ($call.Member -is [System.Management.Automation.Language.StringConstantExpressionAst] -and
+                    $call.Member.Value -in $reportCalls -and $file.Name -eq $reportWriter -and
+                    "$($call.Expression)" -eq '[System.IO.File]') {
+                    $reportWrites += $call.Member.Value
+                    continue
+                }
+                if ($call.Member -is [System.Management.Automation.Language.StringConstantExpressionAst] -and
                     $call.Member.Value -in $writingMethods) {
                     "$($file.Name): .$($call.Member.Value)()"
                 }
@@ -107,6 +122,7 @@ Describe 'The module' {
             }
         }
         $found | Should -BeNullOrEmpty -Because 'the module must not change anything'
+        $reportWrites | Should -Be $reportCalls -Because 'the report is written in one place only'
     }
 
     It 'documents every exported cmdlet: synopsis, description, an example and each parameter' {
@@ -124,7 +140,7 @@ Describe 'The module' {
     }
 }
 
-Describe 'Get-WinOpsAuditRule' {
+Describe 'Get-WinOpsAuditRule (@cmdlet.rule)' {
     It 'returns rule objects, not text' {
         $rules = Get-WinOpsAuditRule
         $rules.Count | Should -BeGreaterThan 0
@@ -182,9 +198,9 @@ Describe 'Get-WinOpsAuditRule' {
             ForEach-Object ValidValues
         $rules = Get-WinOpsAuditRule
         ($rules.Area | Sort-Object -Unique) | Should -Be ($validAreas | Sort-Object)
-        # progress.yml lists the same rule ids, for roadmap-badges.
+        # progress.yml lists the same rules, for roadmap-badges, with the ids in lowercase.
         $catalog = Get-Content (Join-Path $PSScriptRoot '../progress.yml') -Raw
-        $catalogIds = [regex]::Matches($catalog, '\{ id: ([A-Z]+-\d{3}),') | ForEach-Object { $_.Groups[1].Value }
+        $catalogIds = [regex]::Matches($catalog, '\{ id: ([a-z]+-\d{3}),') | ForEach-Object { $_.Groups[1].Value.ToUpperInvariant() }
         ($catalogIds | Sort-Object) | Should -Be ($rules.Id | Sort-Object)
     }
 

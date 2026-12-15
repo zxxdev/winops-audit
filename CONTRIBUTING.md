@@ -38,6 +38,14 @@ made new on every start) are written to `out/`, which Git ignores.
 To add something to the lab, describe it in `lab/seed.json`, with the rules that must find it in
 `expect` and a healthy twin next to it. The lab is filled from that file and the tests read it.
 
+## Linking a test to what it proves
+
+Every new cmdlet, rule or part of the lab gets an item in `progress.yml`, and its tests carry the
+item's id as a tag in brackets: `It 'flags an account last used 120 days ago (@ad-001)'`, or
+`Describe 'Get-WinOpsAuditUpdate (@cmdlet.update, @inv-001)'` to tag every test inside. Rule ids
+go in lowercase. A tag that matches no item fails CI, and an item with no passing test lowers the
+progress badge. Never remove an item to raise it: give it `dropped:` and the reason instead.
+
 ## The module is read-only
 
 WinOpsAudit audits and reports; it never changes the systems it audits. Every exported cmdlet uses

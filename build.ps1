@@ -5,7 +5,7 @@ Builds and checks WinOpsAudit: the same steps locally and in CI.
 .DESCRIPTION
 Tasks, run in the order given:
   Bootstrap  Installs the tools pinned in build/requirements.psd1 (current user only).
-  Lint       PSScriptAnalyzer over the module, the tests and this script. Any finding fails.
+  Lint       PSScriptAnalyzer over the module, the tests, build/ and this script. Any finding fails.
   LabUp      Builds and starts the test lab (lab/): a Samba domain controller in a Docker
              container, made new every time. Needs Docker with Linux containers.
   LabDown    Stops and removes the test lab.
@@ -72,7 +72,7 @@ function Invoke-Bootstrap {
 function Invoke-Lint {
     Import-Tool PSScriptAnalyzer
     $settings = Join-Path $root 'PSScriptAnalyzerSettings.psd1'
-    $paths = (Join-Path $root 'src'), (Join-Path $root 'tests'), (Join-Path $root 'build.ps1')
+    $paths = (Join-Path $root 'src'), (Join-Path $root 'tests'), (Join-Path $root 'build'), (Join-Path $root 'build.ps1')
     $findings = $paths | ForEach-Object { Invoke-ScriptAnalyzer -Path $_ -Recurse -Settings $settings }
     if ($findings) {
         $table = $findings | Format-Table -AutoSize RuleName, Severity, ScriptName, Line, Message | Out-String

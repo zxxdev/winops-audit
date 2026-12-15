@@ -16,7 +16,7 @@ flowchart LR
         private --> data[(Data/Rules.psd1<br/>rule catalog)]
         help[en-US/WinOpsAudit-help.xml] -.->|Get-Help| public
     end
-    public -->|objects| out([Format-Table, Export-Csv,<br/>other scripts])
+    public -->|objects| out([Format-Table, other scripts,<br/>Export-WinOpsAuditReport])
 ```
 
 - **Manifest (`WinOpsAudit.psd1`).** The module's card: its version, the PowerShell it needs (7.4 or
@@ -26,7 +26,8 @@ flowchart LR
 - **Objects, not text.** Cmdlets return objects with a type name (`WinOpsAudit.Rule`,
   `WinOpsAudit.Inventory`...), never formatted text: the caller decides whether it becomes a
   table, a CSV or input for another script.
-- **Read-only.** No cmdlet changes anything ([ADR 0001](adr/0001-read-only-module.md)).
+- **Read-only.** No cmdlet changes what it audits ([ADR 0001](adr/0001-read-only-module.md)); the
+  only file written is the report `Export-WinOpsAuditReport` is asked for.
 - **Default views.** `WinOpsAudit.Format.ps1xml` says which columns the software, update,
   certificate and folder permission objects show in a table. It changes how they look, not what they hold.
 
@@ -176,6 +177,37 @@ flowchart LR
   Empty is never taken for clean: AD-003 fails if a privileged group that every domain has cannot
   be read. Against the lab, the whole audit must find exactly what
   `seed.json` expects, and nothing else.
+
+## The reports
+
+```mermaid
+flowchart LR
+    audit[Get-WinOpsAudit*] -->|objects| export[Export-WinOpsAuditReport]
+    kinds[(Data/Reports.psd1<br/>key, name, columns,<br/>what is not a change)] -.-> export & compare
+    export --> group[Group-ReportObject<br/>a section per kind]
+    group --> value[ConvertTo-ReportValue<br/>dates in UTC, evidence kept]
+    value --> json[ConvertTo-ReportJson] & csv[ConvertTo-ReportCsv]
+    group --> html[ConvertTo-ReportHtml]
+    json & csv & html --> write[one File.WriteAllText]
+    write --> files[(report.json / .csv / .html)]
+    files -->|two JSON reports| compare[Compare-WinOpsAuditReport]
+    compare --> read[Read-ReportFile<br/>System.Text.Json, flat paths]
+    compare -->|WinOpsAudit.ReportChange| export
+```
+
+- **The only layer that formats** ([ADR 0007](adr/0007-format-only-in-the-report-layer.md)). The
+  audit cmdlets return objects; the three formats are built as text by private helpers that write
+  nothing, and `Export-WinOpsAuditReport` writes the result with one call. The read-only test of the
+  module allows that call, in that file, and no other.
+- **One entry per kind of object** in `Data/Reports.psd1`: its section title, the property a person
+  knows it by, its key, the properties that are not a change, and the columns of its HTML table. A
+  test fails if a cmdlet returns a kind that has no entry.
+- **JSON as the record.** It names its format and version, and holds every property with dates in
+  UTC. `Read-ReportFile` reads it with `System.Text.Json` and flattens each object into property
+  paths (`Evidence.Via`), so the comparison sees exactly the text written.
+- **Matched by key, in order.** The older objects wait in a queue per key; each newer object takes
+  the first one with its key (changed if any property that counts differs), or is added. What is
+  left in the queues was removed. The changes are objects too, so they make a report of their own.
 
 ## The build
 
