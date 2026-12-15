@@ -8,9 +8,10 @@ on:
 permissions:
   contents: read
 
-# A new push to a pull request cancels its older run. Runs on main are never cancelled, so a
-# publish that has started always finishes, and they run one at a time, so no two runs read and
-# write the progress history at once.
+# A new push to a pull request cancels its older run. A run on main that has started always
+# finishes, and they run one at a time, so no two read and write the progress history at once.
+# GitHub drops a run still waiting when a newer one queues behind it, so two quick pushes to main
+# can leave no history point for the first.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -380,6 +381,7 @@ jobs:
 
   deploy:
     name: Deploy to GitHub Pages
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: publish
     runs-on: ubuntu-24.04
     timeout-minutes: 5
