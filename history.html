@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>winops-audit history</title>
+<style>:root{--bg:#ffffff;--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--soft:#f6f8fa;--link:#0969da;--done:#1a7f37;--done-bg:#dafbe1;--failed:#cf222e;--failed-bg:#ffebe9;--pending:#59636e;--pending-bg:#eff2f5;--bar:#1a7f37}@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#f0f6fc;--muted:#9198a1;--line:#3d444d;--soft:#151b23;--link:#4493f8;--done:#3fb950;--done-bg:#12261e;--failed:#ff7b72;--failed-bg:#25171c;--pending:#9198a1;--pending-bg:#212830;--bar:#2ea043}}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif}main{max-width:1000px;margin:0 auto;padding:32px 16px}a{color:var(--link)}code{font:13px ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace}h1{font-size:28px;margin:0 0 8px;overflow-wrap:anywhere}h2{font-size:20px;margin:40px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line)}.eyebrow{margin:0;color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.06em}.lead{font-size:17px;margin:0 0 4px}.meta,.count,.why,.note,.file,.none,.empty,footer{color:var(--muted)}.meta{margin:0;font-size:14px}.count{font-size:14px;font-weight:400;margin-left:8px}.map{margin:24px 0 0;width:fit-content;max-width:100%}.map img{display:block;max-width:100%;height:auto}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;padding:8px 12px;border-bottom:1px solid var(--line)}thead th{font-size:13px;color:var(--muted);font-weight:600;border-bottom-width:2px}.num{text-align:right;font-variant-numeric:tabular-nums}.areas td.progress{white-space:nowrap;font-variant-numeric:tabular-nums}.bar{display:inline-block;vertical-align:middle;margin-right:8px;width:120px;height:8px;border-radius:4px;background:var(--pending-bg);overflow:hidden}.bar span{display:block;height:100%;background:var(--bar)}.items td:first-child{width:34%}.items td:nth-child(2){width:24%}.title,.why{display:block;overflow-wrap:anywhere}.why{font-size:13px;margin-top:4px}.pill,.test{display:inline-block;border-radius:999px;font-size:12px;font-weight:600;padding:1px 8px;white-space:nowrap}.pill.done,.test.passed{color:var(--done);background:var(--done-bg)}.pill.failed,.test.failed,.test.error{color:var(--failed);background:var(--failed-bg)}.pill.pending,.pill.dropped,.test.skipped,.test.missing{color:var(--pending);background:var(--pending-bg)}.pill.dropped{text-decoration:line-through}.test.label{color:var(--muted);background:none;box-shadow:none;padding:1px 0;min-width:40px}.value{font-variant-numeric:tabular-nums}.tests,.orphans{margin:0;padding:0;list-style:none}.tests li{display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:baseline;margin:0 0 6px;overflow-wrap:anywhere}.tests .name,.tests .file,.tests .note{grid-column:2}details{margin-top:6px}summary{cursor:pointer;font-size:14px;padding:4px 0;color:var(--muted)}details .tests{margin-top:6px}.tests li:last-child{margin-bottom:0}.name{font-size:14px}.file{display:block;font-size:12px;font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace}a.file{color:var(--link)}.orphans li{margin:0 0 6px}footer{max-width:1000px;margin:0 auto;padding:24px 16px 48px;font-size:13px;border-top:1px solid var(--line)}@media (max-width:640px){.bar{width:64px}.items thead{display:none}.items,.items tbody{display:block}.items tr{display:grid;grid-template-columns:1fr auto;column-gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.items td{display:block;border:0;padding:0;width:auto}.items td:first-child,.items td:nth-child(2){width:auto}.items td:nth-child(3){grid-column:1/-1;margin-top:8px}}.points td{white-space:nowrap}.points td.changes{white-space:normal;min-width:16em}.changes .why{margin:0}.changes .why+.why{margin-top:4px}.up{color:var(--done)}.down{color:var(--failed)}</style>
+</head>
+<body>
+<main>
+<header>
+<p class="eyebrow">Progress history</p>
+<h1>winops-audit</h1>
+<p class="lead"><strong>20 of 26 items done</strong> at the latest point.</p>
+<p class="meta">1 point since 2026-12-15 · <a href="progress.html">full report</a> · <a href="history.json">history.json</a></p>
+</header>
+<figure class="map"><img src="history.svg" width="480" height="260" alt="Chart: One point, on 2026-12-15: 20 of 26 items done. The tables below give the same numbers."></figure>
+<section aria-labelledby="areas">
+<h2 id="areas">Areas at the latest point</h2>
+<div class="scroll"><table class="areas">
+<thead><tr><th scope="col">Area</th><th scope="col" class="num">Done</th><th scope="col" class="num">Items</th></tr></thead>
+<tbody><tr><th scope="row">Cmdlets</th><td class="num">8</td><td class="num">10</td></tr><tr><th scope="row">Audit rules</th><td class="num">8</td><td class="num">12</td></tr><tr><th scope="row">Test lab</th><td class="num">4</td><td class="num">4</td></tr></tbody>
+</table></div>
+</section>
+<section aria-labelledby="points">
+<h2 id="points">Points</h2>
+<div class="scroll"><table class="points">
+<thead><tr><th scope="col">Recorded (UTC)</th><th scope="col">Commit</th><th scope="col" class="num">Done</th><th scope="col" class="num">Items</th><th scope="col" class="num">Progress</th><th scope="col">Change from the point before</th></tr></thead>
+<tbody>
+<tr><td>2026-12-15 11:53</td><td><a href="https://github.com/zxxdev/winops-audit/commit/df6664f908b95400d527e697dc795767f8337c95"><code>df6664f</code></a></td><td class="num">20</td><td class="num">26</td><td class="num">76%</td><td class="changes"><span class="none">First point</span></td></tr>
+</tbody>
+</table></div>
+</section>
+</main>
+<footer>Made with <a href="https://github.com/zxxdev/roadmap-badges">roadmap-badges</a>. A point is recorded on each push to the default branch; a re-run on the same commit replaces its point.</footer>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="410" height="145" viewBox="0 0 410 145" role="img" aria-label="winops-audit progress map: 20 of 26 items done (76%)">
+  <title>winops-audit progress map: 20 of 26 items done (76%)</title>
+  <desc>Cmdlets: 8 of 10 items done (80%). Not done: cmdlet.export-report, cmdlet.compare-report. Audit rules: 8 of 12 items done (66%). Not done: crt-001, acl-001, acl-002, acl-003. Test lab: 4 of 4 items done (100%).</desc>
+  <style>
+    .bg{fill:#ffffff;stroke:#d1d9e0}.t{fill:#1f2328}.m{fill:#59636e}.done{fill:#1a7f37}.failed{fill:#cf222e}.pending{fill:none;stroke:#818b98;stroke-width:1.5}.dropped,.strike{fill:none;stroke:#818b98;stroke-width:1.5;stroke-linecap:round}.x{stroke:#ffffff;stroke-width:2;stroke-linecap:round}
+    @media (prefers-color-scheme:dark){.bg{fill:#0d1117;stroke:#3d444d}.t{fill:#f0f6fc}.m{fill:#9198a1}.done{fill:#2ea043}.failed{fill:#f85149}.pending{fill:none;stroke:#656c76;stroke-width:1.5}.dropped,.strike{fill:none;stroke:#656c76;stroke-width:1.5;stroke-linecap:round}.x{stroke:#0d1117;stroke-width:2;stroke-linecap:round}}
+  </style>
+  <rect class="bg" x="0.5" y="0.5" width="409" height="144" rx="6"/>
+  <g font-family="Verdana,DejaVu Sans,sans-serif">
+    <text x="16" y="29" font-size="15"><tspan class="t" font-weight="600">winops-audit</tspan><tspan class="m"> · 20 of 26 items done (76%)</tspan></text>
+    <text class="t" x="16" y="56.6" font-size="13">Cmdlets</text>
+    <text class="m" x="394" y="56.6" font-size="13" text-anchor="end">8/10 · 80%</text>
+    <g><title>cmdlet.rule: Get-WinOpsAuditRule: the rules the module knows (Done)</title><rect class="done" x="99" y="45" width="14" height="14" rx="2"/></g>
+    <g><title>cmdlet.inventory: Get-WinOpsAuditInventory: hardware, system, update summary (Done)</title><rect class="done" x="117" y="45" width="14" height="14" rx="2"/></g>
+    <g><title>cmdlet.update: Get-WinOpsAuditUpdate: installed updates (Done)</title><rect class="done" x="135" y="45" width="14" height="14" rx="2"/></g>
+    <g><title>cmdlet.software: Get-WinOpsAuditSoftware: installed software (Done)</title><rect class="done" x="153" y="45" width="14" height="14" rx="2"/></g>
+    <g><title>cmdlet.certificate: Get-WinOpsAuditCertificate: certificates in the local stores (Done)</title><rect class="done" x="171" y="45" width="14" height="14" rx="2"/></g>
+    <g><title>cmdlet.tls-certificate: Get-WinOpsAuditTlsCertificate: certificates that TLS servers present (Done)</title><rect class="done" x="189" y="45" width="14" height="14" rx="2"/></g>
+    <g><title>cmdlet.folder-permission: Get-WinOpsAuditFolderPermission: folder permissions (NTFS) (Done)</title><rect class="done" x="207" y="45" width="14" height="14" rx="2"/></g>
+    <g><title>cmdlet.account: Get-WinOpsAuditAccount: Active Directory accounts and groups (Done)</title><rect class="done" x="225" y="45" width="14" height="14" rx="2"/></g>
+    <g><title>cmdlet.export-report: Export-WinOpsAuditReport: reports in HTML, CSV and JSON (Skipped)</title><rect class="pending" x="243.8" y="45.8" width="12.5" height="12.5" rx="2"/></g>
+    <g><title>cmdlet.compare-report: Compare-WinOpsAuditReport: what changed between two runs (Skipped)</title><rect class="pending" x="261.8" y="45.8" width="12.5" height="12.5" rx="2"/></g>
+    <text class="t" x="16" y="78.6" font-size="13">Audit rules</text>
+    <text class="m" x="394" y="78.6" font-size="13" text-anchor="end">8/12 · 66%</text>
+    <g><title>inv-001: INV-001 Hardware, operating system and installed updates (Done)</title><rect class="done" x="99" y="67" width="14" height="14" rx="2"/></g>
+    <g><title>inv-002: INV-002 Installed software, from the uninstall registry keys (Done)</title><rect class="done" x="117" y="67" width="14" height="14" rx="2"/></g>
+    <g><title>crt-001: CRT-001 Certificate expires within the warning window (Skipped)</title><rect class="pending" x="135.8" y="67.8" width="12.5" height="12.5" rx="2"/></g>
+    <g><title>crt-002: CRT-002 Weak signature algorithm or key size (Done)</title><rect class="done" x="153" y="67" width="14" height="14" rx="2"/></g>
+    <g><title>crt-003: CRT-003 Server does not send its full chain (Done)</title><rect class="done" x="171" y="67" width="14" height="14" rx="2"/></g>
+    <g><title>acl-001: ACL-001 Inheritance broken on a folder (Skipped)</title><rect class="pending" x="189.8" y="67.8" width="12.5" height="12.5" rx="2"/></g>
+    <g><title>acl-002: ACL-002 Permission granted to a user instead of a group (Skipped)</title><rect class="pending" x="207.8" y="67.8" width="12.5" height="12.5" rx="2"/></g>
+    <g><title>acl-003: ACL-003 Full control granted where modify would do (Skipped)</title><rect class="pending" x="225.8" y="67.8" width="12.5" height="12.5" rx="2"/></g>
+    <g><title>ad-001: AD-001 Account not used for a long time (Done)</title><rect class="done" x="243" y="67" width="14" height="14" rx="2"/></g>
+    <g><title>ad-002: AD-002 Password set never to expire on a person&apos;s account (Done)</title><rect class="done" x="261" y="67" width="14" height="14" rx="2"/></g>
+    <g><title>ad-003: AD-003 Member of a privileged group, nested groups included (Done)</title><rect class="done" x="279" y="67" width="14" height="14" rx="2"/></g>
+    <g><title>ad-004: AD-004 Trusted for unconstrained delegation (Done)</title><rect class="done" x="297" y="67" width="14" height="14" rx="2"/></g>
+    <text class="t" x="16" y="100.6" font-size="13">Test lab</text>
+    <text class="m" x="394" y="100.6" font-size="13" text-anchor="end">4/4 · 100%</text>
+    <g><title>lab.manifest: Every problem sown has a healthy twin that no rule may report (Done)</title><rect class="done" x="99" y="89" width="14" height="14" rx="2"/></g>
+    <g><title>lab.connection: Read over LDAPS only, by a normal user, in pages (Done)</title><rect class="done" x="117" y="89" width="14" height="14" rx="2"/></g>
+    <g><title>lab.seeded: Every object in the directory as the manifest says (Done)</title><rect class="done" x="135" y="89" width="14" height="14" rx="2"/></g>
+    <g><title>lab.audit: The audit finds what was sown, and nothing else (Done)</title><rect class="done" x="153" y="89" width="14" height="14" rx="2"/></g>
+    <rect class="done" x="16" y="115" width="14" height="14" rx="2"/>
+    <text class="m" x="36" y="126.2" font-size="12">Done</text>
+    <rect class="failed" x="84" y="115" width="14" height="14" rx="2"/><path class="x" d="M87.5 118.5L94.5 125.5M94.5 118.5L87.5 125.5"/>
+    <text class="m" x="104" y="126.2" font-size="12">Failed</text>
+    <rect class="pending" x="156.8" y="115.8" width="12.5" height="12.5" rx="2"/>
+    <text class="m" x="176" y="126.2" font-size="12">Not done yet</text>
+    <rect class="dropped" x="270.8" y="115.8" width="12.5" height="12.5" rx="2"/><path class="strike" d="M273.5 122H280.5"/>
+    <text class="m" x="290" y="126.2" font-size="12">Dropped</text>
+  </g>
+</svg>

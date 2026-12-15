@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="260" viewBox="0 0 480 260" role="img" aria-label="winops-audit progress history: 20 of 26 items done on 2026-12-15, the first point">
+  <title>winops-audit progress history: 20 of 26 items done on 2026-12-15, the first point</title>
+  <desc>One point, on 2026-12-15: 20 of 26 items done.</desc>
+  <style>
+    .bg{fill:#ffffff;stroke:#d1d9e0}.t{fill:#1f2328}.m{fill:#59636e}.grid{stroke:#d1d9e0;stroke-width:1}.done{fill:none;stroke:#1a7f37;stroke-width:2.5;stroke-linejoin:round}.total{fill:none;stroke:#59636e;stroke-width:1.5;stroke-dasharray:5 4}.dot{fill:#1a7f37}
+    @media (prefers-color-scheme:dark){.bg{fill:#0d1117;stroke:#3d444d}.t{fill:#f0f6fc}.m{fill:#9198a1}.grid{stroke:#3d444d;stroke-width:1}.done{fill:none;stroke:#2ea043;stroke-width:2.5;stroke-linejoin:round}.total{fill:none;stroke:#9198a1;stroke-width:1.5;stroke-dasharray:5 4}.dot{fill:#2ea043}}
+  </style>
+  <rect class="bg" x="0.5" y="0.5" width="479" height="259" rx="6"/>
+  <g font-family="Verdana,DejaVu Sans,sans-serif">
+    <text x="16" y="29" font-size="15"><tspan class="t" font-weight="600">winops-audit</tspan><tspan class="m"> · progress history</tspan></text>
+    <path class="grid" d="M41 199H464"/>
+    <text class="m" x="33" y="203.6" font-size="13" text-anchor="end">0</text>
+    <path class="grid" d="M41 150.3H464"/>
+    <text class="m" x="33" y="154.9" font-size="13" text-anchor="end">10</text>
+    <path class="grid" d="M41 101.7H464"/>
+    <text class="m" x="33" y="106.2" font-size="13" text-anchor="end">20</text>
+    <path class="grid" d="M41 53H464"/>
+    <text class="m" x="33" y="57.6" font-size="13" text-anchor="end">30</text>
+    <path class="done" d="M240.5 101.7h24"/>
+    <path class="total" d="M240.5 72.5h24"/>
+    <circle class="dot" cx="252.5" cy="101.7" r="3.5"/>
+    <text class="m" x="252.5" y="218" font-size="13" text-anchor="middle">2026-12-15 · first point</text>
+    <path class="done" d="M16 238h18"/>
+    <text class="m" x="40" y="242.6" font-size="13">Items done: 20</text>
+    <path class="total" d="M158 238h18"/>
+    <text class="m" x="182" y="242.6" font-size="13">Items in the catalog: 26</text>
+  </g>
+</svg>
