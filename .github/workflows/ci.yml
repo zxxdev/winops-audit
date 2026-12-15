@@ -233,6 +233,15 @@ jobs:
           pattern: test-results-*
           path: reports
 
+      # Pester writes the absolute path of the test file as the classname, and it differs between
+      # the two systems, so roadmap-badges would take one test for two and let a skip on Linux
+      # hide a pass on Windows. Both become the path inside the repository.
+      - name: Give each test the same classname on both systems
+        shell: bash
+        run: |
+          sed -i -E 's#classname="[^"]*[\\/]tests[\\/]([^"\\/]+)"#classname="tests/\1"#g' reports/test-results-*/test-results.xml
+          grep -h -o 'classname="[^"]*"' reports/test-results-*/test-results.xml | sort -u
+
       # The history published so far, read from the gh-pages branch with git, so no cache is
       # involved. The repository is public, so this needs no token. On a pull request it is only
       # drawn; the action adds a point only on a push to main.
