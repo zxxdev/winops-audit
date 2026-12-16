@@ -72,8 +72,10 @@ credential never has to travel beyond the computer it is sent to (no second hop,
     a stuck target is cut off and the others go on, failures are told apart, results stream, the
     caller can stop reading, the credential is never written.
   - Over WinRM, only on CI's Windows runner, which audits itself: WinRM turned on, a local
-    administrator with a random password kept in a SecretStore vault, `localhost` in TrustedHosts.
-    It shows Ok, NoResponse (a `.invalid` name) and AccessDenied (a wrong password) for real.
+    administrator with a random password kept in a SecretStore vault, `localhost` and `*.invalid`
+    in TrustedHosts. It shows Ok, NoResponse (a `.invalid` name, which never resolves) and
+    AccessDenied (a wrong password) for real, and an Error naming TrustedHosts for a name outside
+    it: outside a domain, WinRM refuses such a name before looking it up.
   - **Not tested against a real fleet**: no domain, so no Kerberos; no firewall or slow link
     between computers; no TimedOut from a real computer. Outside a domain, a local account also
     needs `LocalAccountTokenFilterPolicy`, which RemoteUp sets on the throwaway runner only.

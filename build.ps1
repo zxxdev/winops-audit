@@ -191,8 +191,10 @@ function Invoke-RemoteUp {
 
     # WinRM: the service, a listener and its firewall rule. The runner's network may be a public one.
     Enable-PSRemoting -Force -SkipNetworkProfileCheck | Out-Null
-    # Outside a domain, WinRM only sends a password (NTLM) to the computers it is told to trust.
-    Set-Item -Path 'WSMan:\localhost\Client\TrustedHosts' -Value 'localhost' -Force
+    # Outside a domain, WinRM only sends a password (NTLM) to the computers it is told to trust,
+    # and refuses any other name before looking it up. *.invalid is a name that never exists
+    # (RFC 2606): trusted, a test can reach the lookup and see a computer that does not answer.
+    Set-Item -Path 'WSMan:\localhost\Client\TrustedHosts' -Value 'localhost,*.invalid' -Force
     # Over the network, a local administrator gets a token without its rights (remote UAC), and
     # could not read CIM. On a server of a domain, an audit account is a domain account instead.
     $policy = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'
