@@ -214,10 +214,13 @@ function Invoke-RemoteUp {
     }
 
     # The vault: the SecretStore of this runner's user, with no password of its own, since
-    # nobody is there to type it and the runner is thrown away.
+    # nobody is there to type it and the runner is thrown away. Reset-SecretStore makes the store
+    # with these settings from the start; Set-SecretStoreConfiguration would first make one with
+    # the default settings, which ask for a password and wait for it. -Interaction None makes any
+    # later need for a password an error instead of a prompt nobody answers.
     Import-Tool Microsoft.PowerShell.SecretManagement
     Import-Tool Microsoft.PowerShell.SecretStore
-    Set-SecretStoreConfiguration -Scope CurrentUser -Authentication None -Interaction None -Confirm:$false
+    Reset-SecretStore -Scope CurrentUser -Authentication None -Interaction None -Force -Confirm:$false
     Register-SecretVault -Name $remoteVault -ModuleName Microsoft.PowerShell.SecretStore -AllowClobber
     $userName = "$([System.Environment]::MachineName)\$remoteUser"
     Set-Secret -Vault $remoteVault -Name $remoteSecret -Secret ([pscredential]::new($userName, $password))
