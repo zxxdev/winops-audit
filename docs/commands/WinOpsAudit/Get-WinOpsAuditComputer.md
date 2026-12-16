@@ -45,9 +45,9 @@ Status is one of:
 
 - Ok: the inventory was read. Reason holds any error it wrote on the way, such as updates it could not read.
 - NoResponse: the computer could not be reached: the name does not resolve, it is off, or WinRM does not listen there.
-- AccessDenied: the computer answered and refused: wrong password, an account without rights, or (outside a domain) a computer this one does not trust.
+- AccessDenied: the computer answered and refused: wrong password, or an account without rights.
 - TimedOut: no result within TimeoutSeconds. The computer is left behind and its place goes to the next one.
-- Error: anything else, with the message in Reason.
+- Error: anything else, with the message in Reason. Outside a domain, a computer that is not in WinRM's TrustedHosts is one: WinRM refuses to send it a password, before looking up its name.
 
 The credential can be given as a PSCredential, or read from a SecretManagement vault with SecretName, so that no password is written in a script. Without either, the current user's own logon is used, which is the usual way inside a domain. The password is never turned into text, nor written in the output, the verbose messages or the errors.
 

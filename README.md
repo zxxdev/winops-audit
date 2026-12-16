@@ -567,7 +567,7 @@ Report vulnerabilities privately: see [SECURITY.md](SECURITY.md).
   Accounts are looked up on the computer running it: on another server's path (`\\fs01\Finance`),
   that server's local accounts come out as Unknown and ACL-002 misses them; the same happens to
   domain accounts if no domain controller answers. Looking them up on the server itself is not
-  done yet.
+  done yet ([#11](https://github.com/zxxdev/winops-audit/issues/11)).
 - 64-bit Windows only (Windows 11 and every Windows Server since 2008 R2 are). Windows PowerShell
   5.1 is not supported.
 - The Active Directory rules read the directory over LDAPS; they will not use Microsoft's

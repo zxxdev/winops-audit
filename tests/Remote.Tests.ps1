@@ -515,6 +515,13 @@ Describe 'Over WinRM, against this computer' -Tag 'Remote' {
         $nowhere.Status | Should -Be 'NoResponse' -Because $nowhere.Reason
     }
 
+    It 'audits this computer over WinRM as the current user, with no credential given (@remote.cim, @remote.credential)' {
+        # The runner's own user is an administrator of the runner, and localhost is trusted.
+        $audit = Get-WinOpsAuditComputer -ComputerName $remote.computerName
+        $audit.Status | Should -Be 'Ok' -Because $audit.Reason
+        $audit.Inventory.ComputerName | Should -Be ([System.Environment]::MachineName)
+    }
+
     It 'tells a wrong password apart from a computer that does not answer (@remote.cim)' {
         $wrong = Get-RandomCredential -UserName $remote.userName
         $audit = Get-WinOpsAuditComputer -ComputerName $remote.computerName -Credential $wrong
