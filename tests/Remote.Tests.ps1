@@ -521,4 +521,14 @@ Describe 'Over WinRM, against this computer' -Tag 'Remote' {
         $audit.Status | Should -Be 'AccessDenied' -Because $audit.Reason
         $audit.Inventory | Should -BeNullOrEmpty
     }
+
+    It 'says so when a computer is not in TrustedHosts, outside a domain (@remote.cim)' {
+        # RemoteUp trusts localhost and *.invalid only. WinRM refuses this name before looking it
+        # up, so it is neither a computer that does not answer nor one that refused: an Error
+        # whose reason is WinRM's own, which names the setting to change.
+        $audit = Get-WinOpsAuditComputer -ComputerName 'not-trusted.example' -SecretName $remote.secretName -Vault $remote.vault
+        $audit.Status | Should -Be 'Error' -Because $audit.Reason
+        $audit.Reason | Should -Match 'TrustedHosts'
+        $audit.Inventory | Should -BeNullOrEmpty
+    }
 }
