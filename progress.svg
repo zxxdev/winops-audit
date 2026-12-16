@@ -1,52 +1,60 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="427" height="145" viewBox="0 0 427 145" role="img" aria-label="winops-audit progress map: 26 of 26 items done (100%)">
-  <title>winops-audit progress map: 26 of 26 items done (100%)</title>
-  <desc>Cmdlets: 10 of 10 items done (100%). Audit rules: 12 of 12 items done (100%). Test lab: 4 of 4 items done (100%).</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="491" height="167" viewBox="0 0 491 167" role="img" aria-label="winops-audit progress map: 32 of 32 items done (100%)">
+  <title>winops-audit progress map: 32 of 32 items done (100%)</title>
+  <desc>Cmdlets: 11 of 11 items done (100%). Audit rules: 12 of 12 items done (100%). Test lab: 4 of 4 items done (100%). Remote and at scale: 5 of 5 items done (100%).</desc>
   <style>
     .bg{fill:#ffffff;stroke:#d1d9e0}.t{fill:#1f2328}.m{fill:#59636e}.done{fill:#1a7f37}.failed{fill:#cf222e}.pending{fill:none;stroke:#818b98;stroke-width:1.5}.dropped,.strike{fill:none;stroke:#818b98;stroke-width:1.5;stroke-linecap:round}.x{stroke:#ffffff;stroke-width:2;stroke-linecap:round}
     @media (prefers-color-scheme:dark){.bg{fill:#0d1117;stroke:#3d444d}.t{fill:#f0f6fc}.m{fill:#9198a1}.done{fill:#2ea043}.failed{fill:#f85149}.pending{fill:none;stroke:#656c76;stroke-width:1.5}.dropped,.strike{fill:none;stroke:#656c76;stroke-width:1.5;stroke-linecap:round}.x{stroke:#0d1117;stroke-width:2;stroke-linecap:round}}
   </style>
-  <rect class="bg" x="0.5" y="0.5" width="426" height="144" rx="6"/>
+  <rect class="bg" x="0.5" y="0.5" width="490" height="166" rx="6"/>
   <g font-family="Verdana,DejaVu Sans,sans-serif">
-    <text x="16" y="29" font-size="15"><tspan class="t" font-weight="600">winops-audit</tspan><tspan class="m"> · 26 of 26 items done (100%)</tspan></text>
+    <text x="16" y="29" font-size="15"><tspan class="t" font-weight="600">winops-audit</tspan><tspan class="m"> · 32 of 32 items done (100%)</tspan></text>
     <text class="t" x="16" y="56.6" font-size="13">Cmdlets</text>
-    <text class="m" x="411" y="56.6" font-size="13" text-anchor="end">10/10 · 100%</text>
-    <g><title>cmdlet.rule: Get-WinOpsAuditRule: the rules the module knows (Done)</title><rect class="done" x="99" y="45" width="14" height="14" rx="2"/></g>
-    <g><title>cmdlet.inventory: Get-WinOpsAuditInventory: hardware, system, update summary (Done)</title><rect class="done" x="117" y="45" width="14" height="14" rx="2"/></g>
-    <g><title>cmdlet.update: Get-WinOpsAuditUpdate: installed updates (Done)</title><rect class="done" x="135" y="45" width="14" height="14" rx="2"/></g>
-    <g><title>cmdlet.software: Get-WinOpsAuditSoftware: installed software (Done)</title><rect class="done" x="153" y="45" width="14" height="14" rx="2"/></g>
-    <g><title>cmdlet.certificate: Get-WinOpsAuditCertificate: certificates in the local stores (Done)</title><rect class="done" x="171" y="45" width="14" height="14" rx="2"/></g>
-    <g><title>cmdlet.tls-certificate: Get-WinOpsAuditTlsCertificate: certificates that TLS servers present (Done)</title><rect class="done" x="189" y="45" width="14" height="14" rx="2"/></g>
-    <g><title>cmdlet.folder-permission: Get-WinOpsAuditFolderPermission: folder permissions (NTFS) (Done)</title><rect class="done" x="207" y="45" width="14" height="14" rx="2"/></g>
-    <g><title>cmdlet.account: Get-WinOpsAuditAccount: Active Directory accounts and groups (Done)</title><rect class="done" x="225" y="45" width="14" height="14" rx="2"/></g>
-    <g><title>cmdlet.export-report: Export-WinOpsAuditReport: reports in HTML, CSV and JSON (Done)</title><rect class="done" x="243" y="45" width="14" height="14" rx="2"/></g>
-    <g><title>cmdlet.compare-report: Compare-WinOpsAuditReport: what changed between two runs (Done)</title><rect class="done" x="261" y="45" width="14" height="14" rx="2"/></g>
+    <text class="m" x="475" y="56.6" font-size="13" text-anchor="end">11/11 · 100%</text>
+    <g><title>cmdlet.rule: Get-WinOpsAuditRule: the rules the module knows (Done)</title><rect class="done" x="163" y="45" width="14" height="14" rx="2"/></g>
+    <g><title>cmdlet.inventory: Get-WinOpsAuditInventory: hardware, system, update summary (Done)</title><rect class="done" x="181" y="45" width="14" height="14" rx="2"/></g>
+    <g><title>cmdlet.update: Get-WinOpsAuditUpdate: installed updates (Done)</title><rect class="done" x="199" y="45" width="14" height="14" rx="2"/></g>
+    <g><title>cmdlet.software: Get-WinOpsAuditSoftware: installed software (Done)</title><rect class="done" x="217" y="45" width="14" height="14" rx="2"/></g>
+    <g><title>cmdlet.certificate: Get-WinOpsAuditCertificate: certificates in the local stores (Done)</title><rect class="done" x="235" y="45" width="14" height="14" rx="2"/></g>
+    <g><title>cmdlet.tls-certificate: Get-WinOpsAuditTlsCertificate: certificates that TLS servers present (Done)</title><rect class="done" x="253" y="45" width="14" height="14" rx="2"/></g>
+    <g><title>cmdlet.folder-permission: Get-WinOpsAuditFolderPermission: folder permissions (NTFS) (Done)</title><rect class="done" x="271" y="45" width="14" height="14" rx="2"/></g>
+    <g><title>cmdlet.account: Get-WinOpsAuditAccount: Active Directory accounts and groups (Done)</title><rect class="done" x="289" y="45" width="14" height="14" rx="2"/></g>
+    <g><title>cmdlet.export-report: Export-WinOpsAuditReport: reports in HTML, CSV and JSON (Done)</title><rect class="done" x="307" y="45" width="14" height="14" rx="2"/></g>
+    <g><title>cmdlet.compare-report: Compare-WinOpsAuditReport: what changed between two runs (Done)</title><rect class="done" x="325" y="45" width="14" height="14" rx="2"/></g>
+    <g><title>cmdlet.computer: Get-WinOpsAuditComputer: many computers at once, over WinRM (Done)</title><rect class="done" x="343" y="45" width="14" height="14" rx="2"/></g>
     <text class="t" x="16" y="78.6" font-size="13">Audit rules</text>
-    <text class="m" x="411" y="78.6" font-size="13" text-anchor="end">12/12 · 100%</text>
-    <g><title>inv-001: INV-001 Hardware, operating system and installed updates (Done)</title><rect class="done" x="99" y="67" width="14" height="14" rx="2"/></g>
-    <g><title>inv-002: INV-002 Installed software, from the uninstall registry keys (Done)</title><rect class="done" x="117" y="67" width="14" height="14" rx="2"/></g>
-    <g><title>crt-001: CRT-001 Certificate expires within the warning window (Done)</title><rect class="done" x="135" y="67" width="14" height="14" rx="2"/></g>
-    <g><title>crt-002: CRT-002 Weak signature algorithm or key size (Done)</title><rect class="done" x="153" y="67" width="14" height="14" rx="2"/></g>
-    <g><title>crt-003: CRT-003 Server does not send its full chain (Done)</title><rect class="done" x="171" y="67" width="14" height="14" rx="2"/></g>
-    <g><title>acl-001: ACL-001 Inheritance broken on a folder (Done)</title><rect class="done" x="189" y="67" width="14" height="14" rx="2"/></g>
-    <g><title>acl-002: ACL-002 Permission granted to a user instead of a group (Done)</title><rect class="done" x="207" y="67" width="14" height="14" rx="2"/></g>
-    <g><title>acl-003: ACL-003 Full control granted where modify would do (Done)</title><rect class="done" x="225" y="67" width="14" height="14" rx="2"/></g>
-    <g><title>ad-001: AD-001 Account not used for a long time (Done)</title><rect class="done" x="243" y="67" width="14" height="14" rx="2"/></g>
-    <g><title>ad-002: AD-002 Password set never to expire on a person&apos;s account (Done)</title><rect class="done" x="261" y="67" width="14" height="14" rx="2"/></g>
-    <g><title>ad-003: AD-003 Member of a privileged group, nested groups included (Done)</title><rect class="done" x="279" y="67" width="14" height="14" rx="2"/></g>
-    <g><title>ad-004: AD-004 Trusted for unconstrained delegation (Done)</title><rect class="done" x="297" y="67" width="14" height="14" rx="2"/></g>
+    <text class="m" x="475" y="78.6" font-size="13" text-anchor="end">12/12 · 100%</text>
+    <g><title>inv-001: INV-001 Hardware, operating system and installed updates (Done)</title><rect class="done" x="163" y="67" width="14" height="14" rx="2"/></g>
+    <g><title>inv-002: INV-002 Installed software, from the uninstall registry keys (Done)</title><rect class="done" x="181" y="67" width="14" height="14" rx="2"/></g>
+    <g><title>crt-001: CRT-001 Certificate expires within the warning window (Done)</title><rect class="done" x="199" y="67" width="14" height="14" rx="2"/></g>
+    <g><title>crt-002: CRT-002 Weak signature algorithm or key size (Done)</title><rect class="done" x="217" y="67" width="14" height="14" rx="2"/></g>
+    <g><title>crt-003: CRT-003 Server does not send its full chain (Done)</title><rect class="done" x="235" y="67" width="14" height="14" rx="2"/></g>
+    <g><title>acl-001: ACL-001 Inheritance broken on a folder (Done)</title><rect class="done" x="253" y="67" width="14" height="14" rx="2"/></g>
+    <g><title>acl-002: ACL-002 Permission granted to a user instead of a group (Done)</title><rect class="done" x="271" y="67" width="14" height="14" rx="2"/></g>
+    <g><title>acl-003: ACL-003 Full control granted where modify would do (Done)</title><rect class="done" x="289" y="67" width="14" height="14" rx="2"/></g>
+    <g><title>ad-001: AD-001 Account not used for a long time (Done)</title><rect class="done" x="307" y="67" width="14" height="14" rx="2"/></g>
+    <g><title>ad-002: AD-002 Password set never to expire on a person&apos;s account (Done)</title><rect class="done" x="325" y="67" width="14" height="14" rx="2"/></g>
+    <g><title>ad-003: AD-003 Member of a privileged group, nested groups included (Done)</title><rect class="done" x="343" y="67" width="14" height="14" rx="2"/></g>
+    <g><title>ad-004: AD-004 Trusted for unconstrained delegation (Done)</title><rect class="done" x="361" y="67" width="14" height="14" rx="2"/></g>
     <text class="t" x="16" y="100.6" font-size="13">Test lab</text>
-    <text class="m" x="411" y="100.6" font-size="13" text-anchor="end">4/4 · 100%</text>
-    <g><title>lab.manifest: Every problem sown has a healthy twin that no rule may report (Done)</title><rect class="done" x="99" y="89" width="14" height="14" rx="2"/></g>
-    <g><title>lab.connection: Read over LDAPS only, by a normal user, in pages (Done)</title><rect class="done" x="117" y="89" width="14" height="14" rx="2"/></g>
-    <g><title>lab.seeded: Every object in the directory as the manifest says (Done)</title><rect class="done" x="135" y="89" width="14" height="14" rx="2"/></g>
-    <g><title>lab.audit: The audit finds what was sown, and nothing else (Done)</title><rect class="done" x="153" y="89" width="14" height="14" rx="2"/></g>
-    <rect class="done" x="16" y="115" width="14" height="14" rx="2"/>
-    <text class="m" x="36" y="126.2" font-size="12">Done</text>
-    <rect class="failed" x="84" y="115" width="14" height="14" rx="2"/><path class="x" d="M87.5 118.5L94.5 125.5M94.5 118.5L87.5 125.5"/>
-    <text class="m" x="104" y="126.2" font-size="12">Failed</text>
-    <rect class="pending" x="156.8" y="115.8" width="12.5" height="12.5" rx="2"/>
-    <text class="m" x="176" y="126.2" font-size="12">Not done yet</text>
-    <rect class="dropped" x="270.8" y="115.8" width="12.5" height="12.5" rx="2"/><path class="strike" d="M273.5 122H280.5"/>
-    <text class="m" x="290" y="126.2" font-size="12">Dropped</text>
+    <text class="m" x="475" y="100.6" font-size="13" text-anchor="end">4/4 · 100%</text>
+    <g><title>lab.manifest: Every problem sown has a healthy twin that no rule may report (Done)</title><rect class="done" x="163" y="89" width="14" height="14" rx="2"/></g>
+    <g><title>lab.connection: Read over LDAPS only, by a normal user, in pages (Done)</title><rect class="done" x="181" y="89" width="14" height="14" rx="2"/></g>
+    <g><title>lab.seeded: Every object in the directory as the manifest says (Done)</title><rect class="done" x="199" y="89" width="14" height="14" rx="2"/></g>
+    <g><title>lab.audit: The audit finds what was sown, and nothing else (Done)</title><rect class="done" x="217" y="89" width="14" height="14" rx="2"/></g>
+    <text class="t" x="16" y="122.6" font-size="13">Remote and at scale</text>
+    <text class="m" x="475" y="122.6" font-size="13" text-anchor="end">5/5 · 100%</text>
+    <g><title>remote.throttle: Never more computers at once than the limit (Done)</title><rect class="done" x="163" y="111" width="14" height="14" rx="2"/></g>
+    <g><title>remote.timeout: A computer that takes too long is cut off and does not hold up the rest (Done)</title><rect class="done" x="181" y="111" width="14" height="14" rx="2"/></g>
+    <g><title>remote.isolation: A computer that fails or does not answer never stops the others, and says why (Done)</title><rect class="done" x="199" y="111" width="14" height="14" rx="2"/></g>
+    <g><title>remote.credential: A credential or a SecretManagement secret, never a password in clear (Done)</title><rect class="done" x="217" y="111" width="14" height="14" rx="2"/></g>
+    <g><title>remote.cim: A real audit over WinRM, with the credential from a vault (Done)</title><rect class="done" x="235" y="111" width="14" height="14" rx="2"/></g>
+    <rect class="done" x="16" y="137" width="14" height="14" rx="2"/>
+    <text class="m" x="36" y="148.2" font-size="12">Done</text>
+    <rect class="failed" x="84" y="137" width="14" height="14" rx="2"/><path class="x" d="M87.5 140.5L94.5 147.5M94.5 140.5L87.5 147.5"/>
+    <text class="m" x="104" y="148.2" font-size="12">Failed</text>
+    <rect class="pending" x="156.8" y="137.8" width="12.5" height="12.5" rx="2"/>
+    <text class="m" x="176" y="148.2" font-size="12">Not done yet</text>
+    <rect class="dropped" x="270.8" y="137.8" width="12.5" height="12.5" rx="2"/><path class="strike" d="M273.5 144H280.5"/>
+    <text class="m" x="290" y="148.2" font-size="12">Dropped</text>
   </g>
 </svg>

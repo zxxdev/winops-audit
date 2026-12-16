@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="480" height="260" viewBox="0 0 480 260" role="img" aria-label="winops-audit progress history: 26 of 26 items done on 2026-12-15, 3 points since 2026-12-15">
-  <title>winops-audit progress history: 26 of 26 items done on 2026-12-15, 3 points since 2026-12-15</title>
-  <desc>Items done went from 20 on 2026-12-15 to 26 on 2026-12-15, and items in the catalog from 26 to 26.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="260" viewBox="0 0 480 260" role="img" aria-label="winops-audit progress history: 32 of 32 items done on 2026-12-16, 4 points since 2026-12-15">
+  <title>winops-audit progress history: 32 of 32 items done on 2026-12-16, 4 points since 2026-12-15</title>
+  <desc>Items done went from 20 on 2026-12-15 to 32 on 2026-12-16, and items in the catalog from 26 to 32.</desc>
   <style>
     .bg{fill:#ffffff;stroke:#d1d9e0}.t{fill:#1f2328}.m{fill:#59636e}.grid{stroke:#d1d9e0;stroke-width:1}.done{fill:none;stroke:#1a7f37;stroke-width:2.5;stroke-linejoin:round}.total{fill:none;stroke:#59636e;stroke-width:1.5;stroke-dasharray:5 4}.dot{fill:#1a7f37}
     @media (prefers-color-scheme:dark){.bg{fill:#0d1117;stroke:#3d444d}.t{fill:#f0f6fc}.m{fill:#9198a1}.grid{stroke:#3d444d;stroke-width:1}.done{fill:none;stroke:#2ea043;stroke-width:2.5;stroke-linejoin:round}.total{fill:none;stroke:#9198a1;stroke-width:1.5;stroke-dasharray:5 4}.dot{fill:#2ea043}}
@@ -10,21 +10,25 @@
     <text x="16" y="29" font-size="15"><tspan class="t" font-weight="600">winops-audit</tspan><tspan class="m"> · progress history</tspan></text>
     <path class="grid" d="M41 199H464"/>
     <text class="m" x="33" y="203.6" font-size="13" text-anchor="end">0</text>
-    <path class="grid" d="M41 150.3H464"/>
-    <text class="m" x="33" y="154.9" font-size="13" text-anchor="end">10</text>
-    <path class="grid" d="M41 101.7H464"/>
-    <text class="m" x="33" y="106.2" font-size="13" text-anchor="end">20</text>
+    <path class="grid" d="M41 162.5H464"/>
+    <text class="m" x="33" y="167.1" font-size="13" text-anchor="end">10</text>
+    <path class="grid" d="M41 126H464"/>
+    <text class="m" x="33" y="130.6" font-size="13" text-anchor="end">20</text>
+    <path class="grid" d="M41 89.5H464"/>
+    <text class="m" x="33" y="94.1" font-size="13" text-anchor="end">30</text>
     <path class="grid" d="M41 53H464"/>
-    <text class="m" x="33" y="57.6" font-size="13" text-anchor="end">30</text>
-    <path class="done" d="M41 101.7H112.2V72.5H464"/>
-    <path class="total" d="M41 72.5H112.2H464"/>
-    <circle class="dot" cx="41" cy="101.7" r="3.5"/>
-    <circle class="dot" cx="112.2" cy="72.5" r="3.5"/>
-    <circle class="dot" cx="464" cy="72.5" r="3.5"/>
-    <text class="m" x="252.5" y="218" font-size="13" text-anchor="middle">2026-12-15</text>
+    <text class="m" x="33" y="57.6" font-size="13" text-anchor="end">40</text>
+    <path class="done" d="M41 126H43V104.1H52.7H464V82.2"/>
+    <path class="total" d="M41 104.1H43H52.7H464V82.2"/>
+    <circle class="dot" cx="41" cy="126" r="3.5"/>
+    <circle class="dot" cx="43" cy="104.1" r="3.5"/>
+    <circle class="dot" cx="52.7" cy="104.1" r="3.5"/>
+    <circle class="dot" cx="464" cy="82.2" r="3.5"/>
+    <text class="m" x="41" y="218" font-size="13">2026-12-15</text>
+    <text class="m" x="464" y="218" font-size="13" text-anchor="end">2026-12-16</text>
     <path class="done" d="M16 238h18"/>
-    <text class="m" x="40" y="242.6" font-size="13">Items done: 26</text>
+    <text class="m" x="40" y="242.6" font-size="13">Items done: 32</text>
     <path class="total" d="M158 238h18"/>
-    <text class="m" x="182" y="242.6" font-size="13">Items in the catalog: 26</text>
+    <text class="m" x="182" y="242.6" font-size="13">Items in the catalog: 32</text>
   </g>
 </svg>

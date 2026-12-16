@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="169" height="20" viewBox="0 0 169 20" role="img" aria-label="Remote and at scale: 100% (5 of 5 items done)">
+  <title>Remote and at scale: 100% (5 of 5 items done)</title>
+  <rect x="123" width="46" height="20" rx="3" fill="#1a7f37"/>
+  <rect width="126" height="20" rx="3" fill="#555555"/>
+  <rect x="123" width="3" height="20" fill="#555555"/>
+  <g font-family="Verdana,DejaVu Sans,sans-serif" font-size="11" text-anchor="middle">
+    <text x="63" y="14" fill="#ffffff" textLength="113.5">Remote and at scale</text>
+    <text x="147.5" y="14" fill="#ffffff" textLength="31.4">100%</text>
+  </g>
+</svg>
