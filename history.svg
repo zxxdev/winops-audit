@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="480" height="260" viewBox="0 0 480 260" role="img" aria-label="winops-audit progress history: 32 of 32 items done on 2026-12-28, 5 points since 2026-12-15">
-  <title>winops-audit progress history: 32 of 32 items done on 2026-12-28, 5 points since 2026-12-15</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="260" viewBox="0 0 480 260" role="img" aria-label="winops-audit progress history: 32 of 32 items done on 2026-12-28, 6 points since 2026-12-15">
+  <title>winops-audit progress history: 32 of 32 items done on 2026-12-28, 6 points since 2026-12-15</title>
   <desc>Items done went from 20 on 2026-12-15 to 32 on 2026-12-28, and items in the catalog from 26 to 32.</desc>
   <style>
     .bg{fill:#ffffff;stroke:#d1d9e0}.t{fill:#1f2328}.m{fill:#59636e}.grid{stroke:#d1d9e0;stroke-width:1}.done{fill:none;stroke:#1a7f37;stroke-width:2.5;stroke-linejoin:round}.total{fill:none;stroke:#59636e;stroke-width:1.5;stroke-dasharray:5 4}.dot{fill:#1a7f37}
@@ -18,12 +18,13 @@
     <text class="m" x="33" y="94.1" font-size="13" text-anchor="end">30</text>
     <path class="grid" d="M41 53H464"/>
     <text class="m" x="33" y="57.6" font-size="13" text-anchor="end">40</text>
-    <path class="done" d="M41 126H41.1V104.1H41.9H72V82.2H464"/>
-    <path class="total" d="M41 104.1H41.1H41.9H72V82.2H464"/>
+    <path class="done" d="M41 126H41.1V104.1H41.9H72V82.2H463.9H464"/>
+    <path class="total" d="M41 104.1H41.1H41.9H72V82.2H463.9H464"/>
     <circle class="dot" cx="41" cy="126" r="3.5"/>
     <circle class="dot" cx="41.1" cy="104.1" r="3.5"/>
     <circle class="dot" cx="41.9" cy="104.1" r="3.5"/>
     <circle class="dot" cx="72" cy="82.2" r="3.5"/>
+    <circle class="dot" cx="463.9" cy="82.2" r="3.5"/>
     <circle class="dot" cx="464" cy="82.2" r="3.5"/>
     <text class="m" x="41" y="218" font-size="13">2026-12-15</text>
     <text class="m" x="464" y="218" font-size="13" text-anchor="end">2026-12-28</text>
